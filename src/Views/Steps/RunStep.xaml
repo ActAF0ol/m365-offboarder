@@ -1,0 +1,312 @@
+<UserControl x:Class="M365Offboarder.Views.Steps.RunStep" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:M365Offboarder.Controls" xmlns:s="clr-namespace:M365Offboarder.Views.Steps">
+    <UserControl.Resources>
+        <!-- The word that says what happened, coloured by state -->
+        <Style x:Key="Lead" TargetType="TextBlock" BasedOn="{StaticResource T.Muted}">
+            <Setter Property="FontSize" Value="13.5" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="failed"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="unknown"><Setter Property="Foreground" Value="{DynamicResource Danger}" /></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="warning"><Setter Property="Foreground" Value="{DynamicResource Warning}" /></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="running"><Setter Property="Foreground" Value="{DynamicResource AccentText}" /></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="waiting"><Setter Property="Foreground" Value="{DynamicResource Ink3}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate DataType="{x:Type s:RunItem}">
+            <Grid Margin="0,4">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="210" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <s:StateMark State="{Binding State}" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                <TextBlock x:Name="Name" Grid.Column="1" Style="{StaticResource T.Body}" Margin="0,0,12,0" Text="{Binding Title}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Lead}" Margin="0,1,0,0"><Run FontWeight="SemiBold" Text="{Binding Lead, Mode=OneWay}" /><Run Foreground="{DynamicResource Ink2}" Text="{Binding Detail, Mode=OneWay}" /></TextBlock>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="waiting"><Setter TargetName="Name" Property="Foreground" Value="{DynamicResource Ink3}" /></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="notrun"><Setter TargetName="Name" Property="Foreground" Value="{DynamicResource Ink3}" /></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="running"><Setter TargetName="Name" Property="FontWeight" Value="SemiBold" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type s:RunIssue}">
+            <Border x:Name="Row" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,11">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="210" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <s:StateMark State="{Binding State}" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                        <TextBlock Style="{StaticResource T.Body}" FontWeight="SemiBold" Text="{Binding Title}" />
+                        <TextBlock Style="{StaticResource T.Caption}" Text="{Binding Person}" Visibility="{Binding ShowPerson, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,1,0,0">
+                        <TextBlock Style="{StaticResource Lead}"><Run FontWeight="SemiBold" Text="{Binding Lead, Mode=OneWay}" /><Run Foreground="{DynamicResource Ink}" Text="{Binding Message, Mode=OneWay}" /></TextBlock>
+                        <!-- Several people: what is different for each of them -->
+                        <ItemsControl Focusable="False" ItemsSource="{Binding Parts}" Margin="0,4,0,0" Visibility="{Binding HasParts, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <TextBlock Style="{StaticResource T.Muted}" FontSize="13.5" Margin="0,2,0,0"><Run FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Text="{Binding Who, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding What, Mode=OneWay}" /></TextBlock>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource T.Caption}" FontSize="12.5" Margin="0,6,0,0" Text="{Binding Check}" Visibility="{Binding HasCheck, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers><DataTrigger Binding="{Binding IsFirst}" Value="True"><Setter TargetName="Row" Property="BorderThickness" Value="0" /></DataTrigger></DataTemplate.Triggers>
+        </DataTemplate>
+
+        <Style x:Key="PersonHead" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand" /><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+                <Grid Background="Transparent">
+                    <Border x:Name="Wash" Background="{DynamicResource Hover}" CornerRadius="9" Opacity="0" />
+                    <DockPanel Margin="20,12,18,12">
+                        <TextBlock x:Name="Chevron" DockPanel.Dock="Right" Style="{StaticResource T.Icon}" FontSize="11" Text="&#xE70D;" Margin="14,0,0,0" />
+                        <ContentPresenter />
+                    </DockPanel>
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Text" Value="&#xE70E;" /></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="1" /></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+
+        <DataTemplate DataType="{x:Type s:RunPerson}">
+            <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,10">
+                <StackPanel>
+                    <ToggleButton Style="{StaticResource PersonHead}" IsChecked="{Binding IsExpanded, Mode=TwoWay}" Click="Person_Click" AutomationProperties.Name="{Binding Spoken}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <c:Avatar Initials="{Binding Initials}" Size="34" />
+                            <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="PersonName" Style="{StaticResource T.Heading}" Text="{Binding Name}" />
+                                <TextBlock Style="{StaticResource T.Caption}" Text="{Binding Upn}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Style="{StaticResource Lead}" MaxWidth="360" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Summary}" />
+                            <s:StateMark Grid.Column="3" State="{Binding State}" Margin="10,0,0,0" />
+                        </Grid>
+                    </ToggleButton>
+                    <StackPanel Margin="26,2,20,14" Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl x:Name="StepList" Focusable="False" ItemsSource="{Binding Steps}" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Open the status file in SharePoint" HorizontalAlignment="Left" Margin="22,6,0,0" Click="SharePoint_Click"
+                                Visibility="{Binding HasLink, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{Binding LinkSpoken}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <Style x:Key="FoldText" TargetType="ToggleButton" BasedOn="{StaticResource Btn.Ghost}">
+            <Setter Property="Foreground" Value="{DynamicResource Ink2}" />
+            <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+                <DockPanel>
+                    <TextBlock x:Name="Arrow" DockPanel.Dock="Right" FontFamily="{DynamicResource IconFont}" FontSize="10" FontWeight="Normal" Text="&#xE70D;" VerticalAlignment="Center" Margin="8,1,0,0" />
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                </DockPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True"><Setter TargetName="Arrow" Property="Text" Value="&#xE70E;" /></DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate></Setter.Value></Setter>
+        </Style>
+
+        <!-- "Show commands", while Microsoft copies and in the results -->
+        <Style TargetType="s:CommandView">
+            <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" /><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Sunken}" /><Setter Property="BorderBrush" Value="{DynamicResource Line}" /><Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Ink}" /><Setter Property="SelectionBrush" Value="{DynamicResource Accent}" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" /><Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="s:CommandView">
+                <Grid>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" />
+                    <ScrollViewer x:Name="PART_ContentHost" Margin="10,6,2,6" Focusable="False" />
+                    <Border x:Name="Ring" BorderBrush="{DynamicResource AccentText}" BorderThickness="2" CornerRadius="6" Visibility="Collapsed" IsHitTestVisible="False" />
+                </Grid>
+                <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible" /></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <DataTemplate DataType="{x:Type s:CommandLog}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="74" Margin="16,0,0,0" Content="{Binding CopyText}" Click="CopyCommands_Click" AutomationProperties.Name="{Binding CopySpoken}" />
+                    <TextBlock Style="{StaticResource T.Muted}" FontSize="13" VerticalAlignment="Center" Text="Microsoft's servers do the copying. So there is one command for the whole copy and then checks, not one for each file." />
+                </DockPanel>
+                <s:CommandView Height="{Binding Room}" AutomationProperties.Name="Commands" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- One person's OneDrive: what is known, what it means, and what is left to do -->
+        <DataTemplate DataType="{x:Type s:CopyBlock}">
+            <Border x:Name="Row" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,14">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <s:StateMark State="{Binding State}" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource T.Body}" FontWeight="SemiBold" Width="198" Margin="0,0,12,0" Text="{Binding Person}" Visibility="{Binding ShowPerson, Converter={StaticResource BoolToVis}}" />
+                    <StackPanel Grid.Column="2">
+                        <TextBlock x:Name="Title" Style="{StaticResource T.Body}" FontWeight="SemiBold" Text="{Binding Title}" />
+                        <TextBlock Style="{StaticResource T.Body}" Margin="0,3,0,0" Text="{Binding Text}" Visibility="{Binding HasText, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Style="{StaticResource T.Muted}" FontSize="13.5" Margin="0,6,0,0" Text="{Binding Note}" Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" />
+                        <WrapPanel x:Name="Buttons" Margin="0,10,0,-6">
+                            <Button Margin="0,0,8,6" Content="{Binding FinishText}" IsEnabled="{Binding CanPress}" Click="Finish_Click" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{Binding FinishSpoken}" AutomationProperties.HelpText="{Binding When}" />
+                            <Button Margin="0,0,8,6" Content="Open the folder" Click="CopyFolder_Click" Visibility="{Binding HasFolder, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{Binding FolderSpoken}" />
+                            <ToggleButton Margin="0,0,0,6" Style="{StaticResource FoldText}" IsChecked="{Binding Unfolded}" Content="{Binding LinesText}" Visibility="{Binding HasLines, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{Binding LinesSpoken}" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource T.Caption}" FontSize="12.5" Margin="0,8,0,0" Text="{Binding When}" Visibility="{Binding HasWhen, Converter={StaticResource BoolToVis}}" />
+                        <ItemsControl Focusable="False" ItemsSource="{Binding Lines}" Margin="0,8,0,0" Visibility="{Binding Unfolded, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl.ItemTemplate><DataTemplate><TextBlock Style="{StaticResource T.Muted}" FontSize="13.5" Margin="0,2,0,0" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsFirst}" Value="True"><Setter TargetName="Row" Property="BorderThickness" Value="0" /></DataTrigger>
+                <DataTrigger Binding="{Binding IsQuiet}" Value="True">
+                    <Setter TargetName="Row" Property="Padding" Value="20,10" /><Setter TargetName="Buttons" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Title" Property="FontWeight" Value="Normal" /><Setter TargetName="Title" Property="Foreground" Value="{DynamicResource Ink2}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="PasswordRow">
+            <!-- 8, not 9: only multiples of 4 are whole pixels at 125 % and 175 %. With 9 the row came out one pixel lower than its buttons and cut off their lower edge. -->
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,8">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Style="{StaticResource T.Body}" FontWeight="SemiBold" Text="{Binding Name}" />
+                        <TextBlock Style="{StaticResource T.Caption}" Text="{Binding Upn}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Style="{StaticResource T.Mono}" FontSize="14" MinWidth="150" Margin="0,0,16,0" VerticalAlignment="Center" TextWrapping="NoWrap" Text="{Binding PasswordText}" AutomationProperties.Name="{Binding PasswordSpoken}" />
+                    <Button Grid.Column="2" MinWidth="74" Content="{Binding ShowText}" Click="Show_Click" AutomationProperties.Name="{Binding ShowSpoken}" />
+                    <Button Grid.Column="3" MinWidth="104" Margin="8,0,0,0" Click="Copy_Click" AutomationProperties.Name="{Binding CopySpoken}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource T.Icon}" FontSize="12" Foreground="{DynamicResource Success}" Text="&#xE73E;" Margin="0,0,7,0" Visibility="{Binding IsCopied, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Text="{Binding CopyText}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <TextBlock x:Name="Announcer" Width="1" Height="1" FontSize="1" Opacity="0" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" AutomationProperties.LiveSetting="Polite" />
+
+        <!-- While it runs: always in view above the list -->
+        <Border x:Name="LiveView" Padding="24,20,24,16" Visibility="Collapsed">
+            <StackPanel MaxWidth="1240">
+                <!-- The texts come first: Tab goes from there to the button next to them -->
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock x:Name="LiveTitle" Style="{StaticResource T.Title}" Focusable="True" KeyboardNavigation.IsTabStop="False" FocusVisualStyle="{x:Null}" />
+                        <TextBlock x:Name="LiveNow" Style="{StaticResource T.Muted}" Margin="0,2,0,0" />
+                        <TextBlock x:Name="LiveHint" Style="{StaticResource T.Body}" FontWeight="SemiBold" Margin="0,8,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+                    <Button x:Name="StopButton" Grid.Column="1" VerticalAlignment="Top" Margin="16,0,0,0" Content="Stop after this step" Click="Stop_Click" />
+                </Grid>
+                <ProgressBar x:Name="Bar" Height="8" Margin="0,16,0,8" Maximum="1" AutomationProperties.Name="Overall progress" />
+                <DockPanel>
+                    <TextBlock x:Name="LiveClock" DockPanel.Dock="Right" Style="{StaticResource T.Muted}" FontSize="13" />
+                    <TextBlock x:Name="LiveCount" Style="{StaticResource T.Muted}" FontSize="13" />
+                </DockPanel>
+
+                <!-- While Microsoft copies a OneDrive. The margin inside is room for the focus rings. -->
+                <Border x:Name="CopyNow" Style="{StaticResource Card}" Padding="14,8" Margin="0,14,0,0" Visibility="Collapsed">
+                    <ScrollViewer x:Name="CopyScroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel x:Name="CopyStack" Margin="4">
+                            <DockPanel>
+                                <Button x:Name="LaterButton" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Content="Finish later" Click="Later_Click" AutomationProperties.HelpText="{Binding Text, ElementName=LaterNote}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="CopyTitle" Style="{StaticResource T.Heading}" />
+                                    <TextBlock x:Name="CopyCount" Style="{StaticResource T.Muted}" FontSize="13" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ProgressBar x:Name="CopyBar" Height="8" Margin="0,8,0,6" />
+                            <TextBlock x:Name="CopyNews" Style="{StaticResource T.Body}" FontSize="13" />
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock x:Name="LaterNote" Style="{StaticResource T.Muted}" FontSize="12.5" VerticalAlignment="Center" Focusable="True" KeyboardNavigation.IsTabStop="False" FocusVisualStyle="{x:Null}" />
+                                <ToggleButton x:Name="ShowCommands" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource FoldText}" Content="Show commands" IsChecked="{Binding IsOpen, Mode=TwoWay}" Click="Commands_Click"
+                                              Visibility="{Binding HasAny, Converter={StaticResource BoolToVis}}" />
+                            </Grid>
+                            <ContentControl x:Name="LiveCommands" Focusable="False" Margin="0,4,0,0" Content="{Binding}" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False" PreviewMouseWheel="Scroller_UserMoved" PreviewMouseDown="Scroller_UserMoved" PreviewKeyDown="Scroller_UserMoved">
+            <StackPanel MaxWidth="1240">
+                <StackPanel.Style>
+                    <!-- The scroll bar takes 12 px; the right edge stays in line with the header -->
+                    <Style TargetType="StackPanel"><Setter Property="Margin" Value="24,4,24,18" /><Style.Triggers><DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=Scroller}" Value="Visible"><Setter Property="Margin" Value="24,4,12,18" /></DataTrigger></Style.Triggers></Style>
+                </StackPanel.Style>
+                <StackPanel x:Name="ResultView" Visibility="Collapsed" Margin="0,18,0,0">
+                    <Grid x:Name="ResultHead" Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <s:StateMark x:Name="HeadMark" Size="44" VerticalAlignment="Top" Margin="0,2,16,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="Headline" Style="{StaticResource T.Display}" Focusable="True" FocusVisualStyle="{x:Null}" />
+                            <TextBlock x:Name="TodoLine" Style="{StaticResource T.Body}" FontWeight="SemiBold" Margin="0,6,0,0" Visibility="Collapsed" />
+                            <TextBlock x:Name="SubLine" Style="{StaticResource T.Muted}" Margin="0,4,0,0" />
+                            <Button x:Name="ShowIssues" Style="{StaticResource Btn.Ghost}" Content="Show what needs your attention" HorizontalAlignment="Left" Margin="-10,4,0,0" Click="ShowIssues_Click" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- First, because it is the one thing that exists nowhere else -->
+                    <Border x:Name="PasswordsCard" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16">
+                        <StackPanel>
+                            <DockPanel Margin="20,14,20,12">
+                                <Button x:Name="CopyAll" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Content="Copy all" Click="CopyAll_Click" />
+                                <StackPanel>
+                                    <TextBlock x:Name="PasswordsTitle" Style="{StaticResource T.Heading}" />
+                                    <TextBlock x:Name="PasswordsNote" Style="{StaticResource T.Muted}" FontSize="13" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ItemsControl x:Name="Passwords" Focusable="False" ItemTemplate="{StaticResource PasswordRow}" />
+                            <Border x:Name="ClipboardRow" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,10" Visibility="Collapsed">
+                                <TextBlock x:Name="ClipboardNote" Style="{StaticResource T.Muted}" FontSize="13" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="CopiesCard" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock x:Name="CopiesTitle" Style="{StaticResource T.Heading}" Margin="20,16,20,0" />
+                            <ItemsControl x:Name="CopyBlocks" Focusable="False" Margin="0,0,0,4" />
+                            <Border x:Name="ResultCommands" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,4" Visibility="{Binding HasAny, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <ToggleButton HorizontalAlignment="Left" Margin="-10,0,0,0" Style="{StaticResource FoldText}" Content="Show commands" IsChecked="{Binding IsOpen, Mode=TwoWay}" Click="Commands_Click" />
+                                    <ContentControl Focusable="False" Margin="0,4,0,12" Content="{Binding}" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="IssuesCard" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock x:Name="IssuesTitle" Style="{StaticResource T.Heading}" Margin="20,16,20,0" />
+                            <TextBlock x:Name="IssuesNote" Style="{StaticResource T.Muted}" FontSize="13" Margin="20,3,20,0" />
+                            <ItemsControl x:Name="Issues" Focusable="False" Margin="0,6,0,4" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="FilesCard" Style="{StaticResource Card}" Padding="20,14" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Heading}" Text="Records" />
+                            <TextBlock x:Name="FilesNote" Style="{StaticResource T.Muted}" FontSize="13" Margin="0,3,0,0" />
+                            <WrapPanel Margin="0,12,-8,-6">
+                                <Button x:Name="OpenStatus" Content="Open status file" Margin="0,0,8,8" Click="OpenStatus_Click" />
+                                <Button x:Name="OpenFolder" Content="Open folder" Margin="0,0,8,8" Click="OpenFolder_Click" />
+                                <Button x:Name="OpenErrors" Content="Open error log" Margin="0,0,8,8" Click="OpenErrors_Click" />
+                                <Button x:Name="OpenLink" Content="Open in SharePoint" Margin="0,0,8,8" Click="OpenLink_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="DetailsTitle" Style="{StaticResource T.Heading}" Margin="0,8,0,12" Text="Every step" />
+                </StackPanel>
+
+                <ItemsControl x:Name="People" Focusable="False" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

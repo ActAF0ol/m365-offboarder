@@ -1,0 +1,29 @@
+# Build output
+bin/
+obj/
+dist/
+*.exe
+*.dll
+*.pdb
+
+# Test output
+*.tmp/
+_stores-*
+_reply-*
+
+# Secrets
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.publishsettings
+
+# What the app writes during a run: new passwords, and people's access
+PasswordLogFile*
+M365UserOffBoarding_StatusFile*
+ErrorsLogFile*
+InvalidUsersLogFile*
+Snapshot_*.json

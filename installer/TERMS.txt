@@ -1,0 +1,40 @@
+M365 OFFBOARDER
+SOFTWARE LICENSE AGREEMENT
+
+IMPORTANT - READ CAREFULLY. This License Agreement ("Agreement") is between you (a person or a company) and the publisher of M365 Offboarder (the "Publisher"). It covers the program, its guides and any update that comes without other terms (together the "Software"). By choosing "Yes", or by installing or using the Software, you accept this Agreement. If you do not accept it, choose "No" and do not install or use the Software.
+
+1. LICENSE
+The Publisher gives you a non-exclusive right to install and use the Software on computers that you own or manage, for your own work and for the clients you serve. The Software is licensed, not sold.
+
+2. WHAT YOU MAY NOT DO
+Unless the Publisher agrees in writing or the law allows it, you may not:
+(a) sell, rent or publish the Software, or give it to people outside your organization;
+(b) remove or change copyright notices;
+(c) use the Software to break the law or the rights of others.
+
+3. ONLY WHERE YOU HAVE PERMISSION
+The Software changes accounts, mailboxes, groups, licenses and files in Microsoft 365. Use it only in organizations that have authorized you to do that, and only for people who are supposed to be offboarded. You are responsible for that permission, for the accounts you sign in with, and for following the laws that apply, such as those about privacy, employment and keeping records.
+
+4. CHANGES THAT CANNOT BE UNDONE
+Some steps cannot be undone, or only in part. Examples are resetting a password, removing licenses and wiping a phone. Removing a license can lead to the loss of a mailbox or of files. Read the Review page before each run, try the Software with a test user first, and keep backups of data you need.
+
+5. YOUR DATA
+The Software keeps clients, settings, history and results on the computer it runs on. Results can contain personal data and, if you switch that on, new passwords in plain text. Keeping these files safe and deleting them in time is up to you. The Software connects to Microsoft's services to do its work, and to the PowerShell Gallery if one of Microsoft's modules is missing. It does not send your data to the Publisher.
+
+6. SOFTWARE AND SERVICES OF OTHERS
+Microsoft 365, Microsoft's PowerShell modules and Windows come under Microsoft's own terms. Microsoft can change its services at any time, and steps can stop working because of that. The Software is not made, checked or endorsed by Microsoft. Microsoft, Microsoft 365, OneDrive, SharePoint and Windows are trademarks of the Microsoft group of companies.
+
+7. OWNERSHIP
+The Software is protected by copyright law and international treaties. All rights that this Agreement does not give you stay with the Publisher.
+
+8. NO WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. THE PUBLISHER DOES NOT PROMISE THAT THE SOFTWARE IS FREE OF ERRORS OR THAT EVERY STEP SUCCEEDS.
+
+9. LIMIT OF LIABILITY
+AS FAR AS THE LAW ALLOWS, THE PUBLISHER IS NOT LIABLE FOR LOST DATA, LOST PROFITS, BUSINESS INTERRUPTION OR ANY INDIRECT, SPECIAL OR CONSEQUENTIAL DAMAGES THAT COME FROM USING THE SOFTWARE OR FROM NOT BEING ABLE TO USE IT, EVEN IF THE PUBLISHER KNEW THAT SUCH DAMAGES WERE POSSIBLE. Some places do not allow these limits, so parts of sections 8 and 9 may not apply to you.
+
+10. END OF THIS AGREEMENT
+You can end this Agreement at any time by removing the Software and deleting all copies. It ends by itself if you break its terms. Sections 7, 8, 9 and 11 stay in force after that.
+
+11. GENERAL
+If a part of this Agreement is not valid, the rest stays in force. This is the whole agreement between you and the Publisher about the Software. Changes to it need to be in writing.

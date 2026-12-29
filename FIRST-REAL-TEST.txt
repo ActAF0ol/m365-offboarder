@@ -1,0 +1,477 @@
+FIRST REAL TEST
+===============
+
+A checklist for the first offboarding on a real tenant, with a test user you can throw away.
+
+DONE ON DECEMBER 28, 2026, with one throwaway user in a real tenant
+[x] Both sign-ins
+[x] Block sign-in, Reset password, Sign out everywhere
+[x] Remove from groups. A dynamic group stayed. That is right
+[x] Hide from address list, Forward email, Set automatic reply
+[x] Convert to shared mailbox, Remove licenses
+[x] Copy OneDrive to SharePoint: the new folder, one request that copies everything, all files
+    arrived, the check afterwards. Then the license was removed
+[x] The status report in SharePoint
+One error came up, "Invalid URI" in both SharePoint parts. It is fixed.
+
+STILL OPEN
+[ ] These steps ran, but the test user had nothing for them: Remove mobile number (run 1), Remove
+    admin roles, Remove app assignments, Remove email aliases (run 2), Wipe mobile devices, Delete
+    inbox rules (run 3)
+[ ] Set office name was not part of that test (run 1)
+[ ] Where Microsoft's sign-in window opens (section 4)
+[ ] The app waits until every file is there, with a progress bar (run 6). It is new since that test
+[ ] Two people at once (run 8)
+[ ] "Finish later", and then "Check the copy and finish" (run 9)
+[ ] A OneDrive with many files
+It was one user in one tenant. So still expect surprises, and check everything yourself in
+Microsoft's admin centers.
+
+FIVE RULES
+1. Use a test user you made for this. Never a real person, never a shared or admin account.
+2. Use a tenant where you are allowed to do this. Your own company's tenant is best.
+3. Choose only the test user in the app. Read the name and the domain on every page.
+4. Do the runs below in order, one after the other, and check each one before the next.
+5. If the app shows another person, company or domain than you expect: stop, and send a report
+   (last section).
+
+THESE STEPS CAN'T BE UNDONE
+- Reset password. The old password is gone.
+- Wipe mobile devices. What is wiped is gone from the phone. With "Erase the whole device", that
+  is everything on it, private photos too. Leave the choice on "Remove the work account only", and
+  never connect your own phone or a colleague's to the test mailbox.
+- Delete inbox rules. The snapshot keeps a description of each rule, but no copy.
+- Remove licenses, if the mailbox was not converted to a shared mailbox first. Microsoft deletes
+  the mailbox after 30 days. Until then, giving the license back brings it back.
+Everything else can be put back by hand. There is no undo button.
+
+
+1. WHAT YOU NEED
+----------------
+
+Your admin account
+- It belongs to the tenant itself (no guest, no partner account), and it is not the test user.
+- Global Administrator is simplest for this test. Otherwise it needs these roles:
+
+  Role                             Needed for these steps
+  User Administrator               Block sign-in, reset password, office name, mobile number,
+                                   app assignments, sign out everywhere
+  Groups Administrator             Remove from groups (security and Microsoft 365 groups)
+  Exchange Administrator           All mailbox steps, and distribution lists
+  Privileged Role Administrator    Remove admin roles, and groups that can hold admin roles
+  License Administrator            Remove licenses
+  SharePoint Administrator         Get access to the OneDrive (only for run 6)
+
+- If the test user has an admin role, blocking, the password and the mobile number can need
+  Privileged Authentication Administrator as well.
+- To approve the app's permissions the first time, you need a Global Administrator.
+
+Licenses in the tenant
+- One license with an Exchange Online mailbox for the test user, for example Exchange Online
+  Plan 1, Microsoft 365 Business Basic, Business Standard, Business Premium, or Office 365 E1/E3.
+- For run 6 the license has to include OneDrive. All of these do, except Exchange Online Plan 1.
+- Nothing else is required. Two extras need more:
+  Dynamic groups and groups that can hold admin roles: Microsoft Entra ID P1.
+  Admin roles that somebody has to activate first ("eligible" roles): Microsoft Entra ID P2.
+  Leave them out if the tenant doesn't have them.
+
+Also
+- A second mailbox in the same tenant, for example your own. Mail is forwarded there.
+- A private email address outside the tenant, to send test emails from.
+- If you have one: a spare phone or tablet with nothing on it that you need.
+- For run 6, the OneDrive copy: a SharePoint site or library for the copies. Turn on "OneDrive copy"
+  in the company's settings and paste its address. Your admin account has to be allowed to add files
+  to that library.
+- For run 8, a second test user in that company, with a license that includes OneDrive.
+
+
+2. MAKE THE TEST USER (the day before)
+--------------------------------------
+Do this one day early. A new mailbox, new groups and the address book need time.
+
+[ ] Create the user in the Microsoft 365 admin center (Users > Active users). Give it a name
+    nobody can mistake, such as "Test Leaver". Don't create it in Active Directory: people who are
+    synced from there behave differently, and that is a test for later.
+[ ] Give it the license directly, not through a group. Wait until the "Mail" tab of the user shows
+    a mailbox.
+[ ] Fill in an office and a mobile number under "Manage contact information". Make them up.
+[ ] Add a second email address (an alias) under "Manage username and email".
+[ ] Add it to a security group and to a Microsoft 365 group. If you use Teams, take a group with
+    a team. Make these groups for the test.
+[ ] Create a distribution list in the Exchange admin center (Recipients > Groups). Make the test
+    user a member and an owner, and make yourself the second owner. The app doesn't remove the
+    only owner of a group, so without a second owner that part has nothing to do.
+[ ] Extra: one more group where the test user is the only owner. The app has to leave the
+    ownership there and say so.
+[ ] Assign one enterprise app directly to the user, if there is a harmless one: Entra admin
+    center > Enterprise apps > the app > Users and groups.
+[ ] Admin role, only if you are allowed to and it is safe: Message Center Reader. It can only read
+    announcements. Never give the test user a powerful role such as Global Administrator. Without
+    a role, the step says that there is nothing to do. That is fine.
+[ ] Sign in as the test user once, in a private browser window, at outlook.office.com. Send a few
+    emails to it and from it. Create two inbox rules, for example "move mail with the word Alpha
+    to a folder". Don't create a rule that forwards mail.
+[ ] In that window, put an appointment in the calendar and share the calendar with yourself. Open
+    the shared calendar from your own mailbox. No step changes the sharing, so it should still
+    work at the end.
+[ ] Spare phone, if you have one: add the mailbox in the Outlook app. The phone's own mail app is
+    a different case. If you have a second spare device, add the mailbox there in the mail app.
+[ ] For run 6: in that window, open OneDrive (the menu with the dots, OneDrive). Put in a folder
+    with another folder inside, a Word or Excel file, some pictures, a file of a few hundred MB, an
+    empty folder and, if you can, a OneNote notebook.
+[ ] For run 6: in the library for the copies, make a folder with exactly the test user's first and
+    last name, such as "Test Leaver". Put one file in it.
+[ ] For run 8: create the second test user, such as "Test Leaver Two". Sign in as that user once,
+    and put a few files and folders in the OneDrive. If you can, make it many files.
+[ ] Leave the private browser window signed in.
+
+
+3. WRITE DOWN BEFORE YOU START
+------------------------------
+Take screenshots of these pages, with the time. You compare with them later.
+
+Microsoft 365 admin center (admin.microsoft.com), Users > Active users > Test Leaver:
+[ ] Account tab: sign-in name, email addresses, groups, roles, office, mobile number
+[ ] Licenses and apps tab: every license, and the apps inside it that are switched off
+[ ] Mail tab: forwarding, automatic replies, "Show in global address list"
+
+Exchange admin center (admin.exchange.microsoft.com):
+[ ] Recipients > Mailboxes > Test Leaver: type (UserMailbox), all email addresses, hidden or not,
+    forwarding, mobile devices
+[ ] Recipients > Groups > your list: members and owners
+
+Entra admin center (entra.microsoft.com), Users > Test Leaver:
+[ ] Groups, Assigned roles, Applications
+
+And in the test user's mailbox:
+[ ] The inbox rules, with their conditions
+[ ] Who can see the calendar
+
+The app saves most of this in a snapshot before each run. These things are NOT in the snapshot:
+the password, calendar sharing, who else can open the mailbox, and the sign-in methods (phone
+number or authenticator for multi-factor sign-in).
+
+
+4. SET UP THE APP
+-----------------
+[ ] Choose "Add a client" and enter the name and the domain of the tenant.
+[ ] Under "Email handover", set the forward address to the second mailbox in the same tenant.
+    Leave "Keep a copy in the old mailbox" on.
+[ ] Leave "Save new passwords to a file" off. Test it later.
+    If you use a company that is already in your list, check the forward address and this switch
+    first. A company that already uses it also shows "Upload the status report to SharePoint". Turn
+    that off too and test it later: the site stays saved. Other companies don't show it. A
+    company that is in use usually forwards to a real mailbox.
+
+The sign-in window. Both sign-ins worked on December 28, 2026, but it is not known yet where
+Microsoft's window opened. So write down each answer.
+Microsoft ends a sign-in that takes too long. The app says so then. Connect again and go on.
+[ ] Connect. A small window opens, "Microsoft sign-in", and it says "Sign-in 1 of 2: Microsoft 365".
+    Does Microsoft's own window open on top of it, in front of the app? If not, move or minimize the
+    app and look behind it.
+[ ] Type one letter without clicking first. Does it land in Microsoft's window? If not, click there.
+[ ] Click somewhere in the app's big window, but not on Cancel. Does Microsoft's window stay in
+    front? If not, the next line brings it back.
+[ ] Put another program in front of everything. Is "Microsoft sign-in" in the taskbar? Click it. Do
+    Microsoft's window and the app both come back?
+[ ] Choose Cancel in the app. It has to say "Sign-in cancelled", and the small window has to close.
+    Does Microsoft's window stay open? Then close it.
+[ ] Connect again and sign in. Choose the same admin account in both sign-ins. The second is
+    "Sign-in 2 of 2: Exchange". Does its window open in front too?
+[ ] If Windows offers to use the account in all apps, choose this app only.
+[ ] Check that the app shows the right company, domain and admin account, and that the small window
+    is gone.
+Good to try once, now or at the end: close a sign-in window, and sign in with an admin of a
+different tenant. The app has to say what happened, and has to refuse the other tenant.
+
+First look, without changing anything:
+[ ] Choose Test Leaver, choose all steps, and go on to Review. Do NOT start the run. "Set office
+    name" needs a text, so leave that step off if you don't use it. Leave off "Copy OneDrive to
+    SharePoint" too, if it is there. It has a run of its own.
+[ ] Compare the review with your screenshots: groups, roles, license, devices, inbox rules, alias.
+    This page only reads. If something is missing or wrong here, stop and send a report.
+
+
+5. THE RUNS
+-----------
+On the Steps page, turn on only the steps of that run. After each run:
+[ ] Read every line on the results screen. "Nothing to do" is fine if there was nothing.
+[ ] Choose "Open folder" and keep all files. IMPORTANT: the snapshot of run 1 is the only one that
+    shows the test user as it was at the start. Later snapshots show it already changed.
+[ ] Check the admin centers as described below, and write down how long it took to show.
+"Microsoft:" is a time from Microsoft's documentation. Where nothing is given, Microsoft gives no
+time. Refresh the page a few times, and look again after an hour before you call it an error.
+
+RUN 1: easy to put back
+Steps: Remove mobile number, Hide from address list, Forward email, Set automatic reply.
+Also "Set office name", if you want to use it. Enter a text for it first.
+
+[ ] Mobile number and office
+    Look: Microsoft 365 admin center, the user's contact information.
+    Undo: type them in again there.
+[ ] Hide from address list
+    Look: Exchange admin center, the mailbox, "Hide from global address list" is on. Then search
+    for the user in Outlook.
+    Microsoft: the address book that Outlook on a PC downloads is rebuilt every 8 hours, and
+    Outlook fetches it later. Allow up to two days there. Outlook on the web can be quicker.
+    Undo: turn the same setting off.
+[ ] Forward email
+    Look: Exchange admin center, the mailbox, "Manage mail flow settings" > Email forwarding.
+    Test: send an email from your private address. It has to arrive in the second mailbox, and a
+    copy in the test mailbox.
+    Undo: turn forwarding off in the same place, or put the old address back.
+    Forwarding to an address outside the tenant is another test. Microsoft 365 usually blocks it,
+    and the sender gets an error with 5.7.520. The app says so in the review and in the results.
+[ ] Set automatic reply
+    Look: Microsoft 365 admin center, the user, Mail tab > "Manage automatic replies".
+    Test: the email from your private address gets the reply. Check the name, the company and the
+    link in it, and accents if you use them. Compare blank lines, lists and indents with the
+    preview in the app. Exchange answers each sender only once. To test again, use another
+    address, or turn the reply off and on.
+    Undo: turn it off in the same place. The old text is in the snapshot.
+
+RUN 2: access
+Steps: Remove from groups, Remove admin roles, Remove app assignments, Remove email aliases.
+
+[ ] Remove from groups
+    Look: Entra admin center, the user > Groups. Exchange admin center, your list > members and
+    owners.
+    Expect: gone from all groups, and you are the only owner of the list. In the extra group with
+    one owner, the test user is still the owner. The step says "Partly done" then. That is right.
+    Microsoft: up to 24 hours until Teams shows it, and the chat of a team can stay open for
+    about two hours.
+    Undo: add the user again as member, and as owner where it was one. In Entra for security and
+    Microsoft 365 groups, in the Exchange admin center for distribution lists.
+[ ] Remove admin roles
+    Look: Entra admin center, the user > Assigned roles.
+    Expect: gone. "Eligible" roles stay, and the app names them.
+    Undo: Entra > Roles and administrators > the role > Add assignments.
+[ ] Remove app assignments
+    Look: Entra admin center, the user > Applications.
+    Expect: gone. Apps that come from a group go away with the group.
+    Undo: Enterprise apps > the app > Users and groups > Add user.
+[ ] Remove email aliases
+    Look: Exchange admin center, the mailbox > email addresses.
+    Expect: your alias is gone. The sign-in name and an address that ends in onmicrosoft.com
+    usually stay, and the app says so. Write down which ones stayed.
+    Test: an email to the alias comes back as undeliverable.
+    Undo: add the address again in the same place.
+
+RUN 3: phone and rules. CAN'T BE UNDONE
+Steps: Wipe mobile devices, Delete inbox rules.
+Before you start: the choice at the wipe step is "Remove the work account only", and the Review
+page counts only your spare devices.
+This run comes before blocking the account on purpose. A phone gets the wipe only when it connects
+to the mailbox, and it can't do that when the account is blocked.
+
+[ ] Wipe mobile devices
+    Open Outlook on the phone after the run.
+    Look: Exchange admin center > Recipients > Mailboxes > Test Leaver > Manage mobile devices.
+    "Wipe Pending" becomes "Wipe Successful".
+    Expect: the mail is gone from the phone, everything else is still there.
+    Microsoft: Outlook wipes itself within seconds after it connects the next time.
+    An old mail app can refuse the small wipe. Then the app says "Failed" and nothing happened.
+    Don't switch to "Erase the whole device" unless the phone may be emptied completely.
+    Undo: not possible. Add the mailbox to the phone again.
+[ ] Delete inbox rules
+    Look: Outlook on the web as the test user, Settings > Mail > Rules.
+    Undo: not possible. Create them again from your screenshot or the snapshot.
+
+RUN 4: mailbox and license. The most important run
+First only this step: Convert to shared mailbox.
+
+[ ] Look: Exchange admin center, the mailbox is now of the type SharedMailbox.
+[ ] Expect: the app waits up to a minute and says "Exchange confirms it". All emails and the
+    appointment are still there. The shared calendar still opens from your mailbox.
+[ ] If the app says anything else, stop here. Don't remove the license.
+
+Then these two steps together: Convert to shared mailbox, Remove licenses.
+[ ] Look: Microsoft 365 admin center, the user > Licenses and apps. No license is checked.
+[ ] Exchange admin center: the mailbox is still there, still shared.
+[ ] Send it an email from outside. It still arrives, and it is still forwarded.
+[ ] Look at the mailbox again the next day and after a week. Put a date in your calendar 35 days
+    from now: it has to be there then, too. A mailbox that lost its license by mistake is deleted
+    after 30 days.
+Undo, in this order and on the same day:
+1. Exchange admin center, the mailbox > Others tab > "Convert to regular mailbox".
+2. Microsoft 365 admin center: give the license back. The snapshot has its name, and the apps that
+   were switched off in it ("DisabledPlans").
+   A regular mailbox without a license is deleted after 30 days, so don't leave it between 1 and 2.
+Microsoft: it takes a few minutes until the mailbox is ready again.
+
+RUN 5: the account. The password CAN'T BE UNDONE
+Steps: Block sign-in, Reset password, Sign out everywhere.
+
+[ ] Copy the new password from the results screen before you close it. You see it only once.
+[ ] Look: Microsoft 365 admin center, the user says "Sign-in blocked".
+[ ] The private browser window that you left open: click something in it, and refresh it.
+    Microsoft: up to an hour until open apps stop, and a block can take up to 24 hours to work
+    everywhere. Write down how long it took.
+[ ] Sign in as the test user in a new private window, with the new password. It has to be refused
+    because the account is blocked, not because the password is wrong.
+[ ] Undo: Microsoft 365 admin center, the user > "Block sign-in" > allow it again. The old password
+    is gone. The new one works, and the user has to change it at the first sign-in. There is
+    nothing to undo for "Sign out everywhere".
+
+RUN 6: the OneDrive copy
+Only for a company with a library for the copies. Otherwise go on with run 7.
+Steps: Convert to shared mailbox, Copy OneDrive to SharePoint, Remove licenses.
+Before you start: the test user has a license with OneDrive again, and can sign in.
+Done on December 28, 2026: one small file and three folders took about 11 minutes. The app didn't
+wait that long then. Now it does.
+
+Get access
+[ ] In the test user's OneDrive, count the files and the folders by hand. Count every file in every
+    folder, a notebook as one file, and the empty folder too. Write both numbers down.
+[ ] Choose the three steps and go on to Review. The page has to ask for another folder name, because
+    the one you made has that name. If it doesn't ask, don't start the run, and send a report.
+[ ] Keep the name that it offers, or enter another one, and choose "Use this name".
+[ ] Choose "Check access". It should say "No access yet". If it says "Access works", your account
+    had access before. Write that down, and leave out the next two lines.
+[ ] Open the Microsoft 365 admin center with the same admin account: Users > Active users > Test
+    Leaver > OneDrive tab. Under "Get access to files", choose "Create link to files". Write down
+    the time.
+[ ] Choose "Check access" again every few minutes, until it says "Access works". Write down how long
+    it took. Not after an hour? Check that both use the same admin account, and that it has the role
+    SharePoint Administrator. If it is all right, send a report.
+[ ] Compare the number of files with yours. If it is different, look which file is missing before
+    you go on.
+
+Copy, and let the app wait
+[ ] Start the run and write down the time. At the copy, a bar has to show how many files and folders
+    have arrived, such as "3 of 4 files and folders have arrived", and how long it has been running.
+    Microsoft is slow: the bar can stand still for 10 minutes or more. That is not an error.
+[ ] Choose "Show commands". It has to show the PowerShell commands with Microsoft's answers, and
+    "(key hidden)" in place of every key. If you can read a key, send a report without the key.
+[ ] Leave the app open and the PC on. Does the PC stay awake?
+[ ] While it waits, Microsoft 365 admin center: Test Leaver still has the license. If it is gone
+    although the app didn't say that every file has arrived, stop and send a report.
+[ ] The run has to go on by itself when every file is there. Write down how long the copy took.
+
+Only if the run ended before every file was there: close the app, then do this
+[ ] Wait an hour. Start the app again. A note at the top says that the copy of Test Leaver still has
+    to be checked. Choose "Show in History". No note? Write that down, and open History yourself.
+[ ] Choose "Check the copy and finish". The app connects, and the Review page opens.
+[ ] Choose "Check access and archive". It should say that all files and folders are in the archive. If
+    it lists missing ones, look for them in the folder in the browser. Are they there? Send a report.
+[ ] Confirm the box at the bottom, and start.
+[ ] Read the result. If it says that Microsoft is still copying, that is fine: try again later. If a
+    file is missing, write down its name and what the app says about it.
+
+Compare
+[ ] Choose "Open the folder". Count the files and folders again by hand. It has to be the same.
+    Is the empty folder there? Do the pictures and the Office file open?
+    The app can say that an Office file has another size. In the first test it was a Word file.
+[ ] The notebook: does it open as a notebook, with all pages? Or is it a normal folder now?
+[ ] The folder that you made yourself still has only your one file.
+[ ] The test user's OneDrive still has everything.
+[ ] The license is gone now, and only now. The mailbox is still there, as a shared mailbox.
+Undo: license and mailbox as in run 4. Delete the new folder in the library.
+
+RUN 7: everything together, like a real one
+[ ] Put everything back first, from the snapshot of run 1 (section 6). Give it a few hours.
+[ ] Add the mailbox to the spare phone again, create a new inbox rule, and sign in again in the
+    private window.
+[ ] Run all steps you normally use, in one go. With the OneDrive copy: get access again first. The
+    results have to show the copy, and the license goes last.
+[ ] Check everything once more. Look at the phone most of all: this time the account is blocked
+    before the wipe. The app says "Partly done" and that the wipe may never arrive. Write down
+    what really happens on the phone, today and tomorrow.
+
+RUN 8: two people at once
+Not tried for real yet. Only with two throwaway users, and only for a company as in run 6.
+Steps: Block sign-in, Convert to shared mailbox, Copy OneDrive to SharePoint, Remove licenses.
+Before you start: both have a license with OneDrive and can sign in. Get access to both OneDrives,
+as in run 6.
+
+[ ] Choose both users. Read the Review page for each of them.
+[ ] Start the run. "Block sign-in" has to be done for both before the first copy starts.
+[ ] While the app waits, open the library. Do both new folders fill up at the same time?
+[ ] A license goes only when all files of that person are there.
+[ ] Compare both folders, as in run 6. No file may be in the folder of the other person.
+Undo: as in run 6, for both. Allow the sign-in again, as in run 5.
+
+RUN 9: "Finish later"
+Not tried for real yet. One test user is enough. With both you see that it counts for all copies.
+Steps and before you start: as in run 6.
+
+[ ] Start the run. As soon as the app waits for the copy, choose "Finish later".
+[ ] The app looks once more, and the run ends. The results have to say that the copy is not finished
+    and that Microsoft goes on by itself. If every file was there already, try it with more files.
+[ ] Microsoft 365 admin center: the license is still there.
+[ ] Close the app and wait an hour. Look in the library: did the files arrive without the app?
+[ ] Start the app and choose "Check the copy and finish", as in run 6. With two users, do one after
+    the other.
+[ ] Now every file has to be there, and the license goes only now. Compare, as in run 6.
+Undo: as in run 6.
+
+
+6. PUTTING IT BACK FROM THE SNAPSHOT
+------------------------------------
+Open it with "Open before snapshot" for the person, on the results screen or in History. It is a
+text file. Its name starts with "Snapshot_". Use the one from run 1.
+
+  In the snapshot                        Put it back in
+  AccountEnabled                         Microsoft 365 admin center: Block sign-in
+  OfficeLocation, MobilePhone            Microsoft 365 admin center: contact information
+  Groups, OwnedGroups                    Entra, or Exchange admin center for distribution lists
+  RoleAssignments                        Entra: Roles and administrators
+  AppAssignments                         Entra: Enterprise apps > Users and groups
+  Licenses, with DisabledPlans           Microsoft 365 admin center: Licenses and apps
+  Mailbox: Type                          Exchange admin center: Convert to regular mailbox
+  Mailbox: EmailAddresses                Exchange admin center: email addresses
+  Mailbox: HiddenFromAddressLists        Exchange admin center: hide from address list
+  Mailbox: Forwarding...                 Exchange admin center: email forwarding
+  Mailbox: AutoReply                     Microsoft 365 admin center: Manage automatic replies
+  InboxRules                             Only a description. Create the rules again by hand
+  NotRead                                What the app could not read. It should be empty
+
+"null" means that the app could not read that part. It does not mean that there was nothing.
+
+
+7. WRITE THESE DOWN. ONLY A REAL TEST CAN ANSWER THEM
+-----------------------------------------------------
+[ ] Your answers about the sign-in window (section 4). Which versions of the two modules does the
+    app show in Settings?
+[ ] The OneDrive copy: how long until the access worked, how long the copy took, what became of the
+    notebook, and which files had another size or were missing.
+[ ] Your answers from run 8 (two people at once) and run 9 ("Finish later").
+[ ] Which addresses stayed after "Remove email aliases"?
+[ ] What did the phone do in run 3, and what in run 7?
+[ ] How long did each change take to show up? Did the app say "not confirmed yet" somewhere?
+[ ] Did the forwarded email AND the automatic reply arrive?
+[ ] Leave the app connected for more than an hour, or let the PC sleep, then do a run. Did it
+    work, or did it ask you to sign in again?
+Later, with a second test user: remove its license by hand in the admin center without converting
+the mailbox, wait a day, and open the review in the app. The app has to say that the mailbox is
+disconnected, and must not take away any more licenses or groups that give one.
+
+
+8. IF SOMETHING IS WRONG
+------------------------
+Stop. Don't run the step again until you have saved this:
+[ ] Which run and which step, and the time.
+[ ] What the app said (a screenshot of the results screen or the review).
+[ ] What the admin center shows (a screenshot), and what you expected.
+[ ] From the results folder: the status CSV, the snapshot and the errors log. The folder is
+    C:\Users\<you>\M365 Offboarder\<client>\<date>, or the one you chose in Settings.
+[ ] If the app closed or showed an error window: %APPDATA%\M365Offboarder\app-errors.log
+[ ] The app version and the module versions, from Settings.
+NEVER send a file whose name starts with "PasswordLogFile", and no screenshot that shows a
+password. The other files hold names, email addresses and group names of the tenant, so send them
+only to the person who looks after this app.
+
+
+9. WHEN YOU ARE DONE
+--------------------
+[ ] Keep the test user until you have looked at the shared mailbox after 35 days. Then delete it,
+    and the groups you made for the test.
+[ ] Remove the mailbox from the spare phone.
+[ ] Delete the test folders in the library for the copies.
+[ ] If you don't want to keep the app's permissions: Entra > Enterprise apps > "Microsoft Graph
+    Command Line Tools". Other PowerShell tools use the same entry, so ask before you delete it.
+[ ] If a client uses the SharePoint upload: turn it on again. After the first run with it,
+    open the library in SharePoint. There has to be a folder with the date, in it one with the
+    person's name, and in that the status file with only that person's row.
+[ ] Everything as expected? Then do the short test in README.txt ("FIRST RUN FOR A REAL CLIENT")
+    once for every other client, before you offboard a real person there.

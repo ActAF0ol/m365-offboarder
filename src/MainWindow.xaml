@@ -1,0 +1,306 @@
+<Window x:Class="M365Offboarder.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:M365Offboarder.Controls" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="M365 Offboarder" Width="1200" Height="780" MinWidth="960" MinHeight="480" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Rail}" Foreground="{DynamicResource Ink}" FontFamily="{DynamicResource UiFont}" FontSize="14" UseLayoutRounding="True">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome x:Name="Chrome" CaptionHeight="40" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- System buttons. Tag "hover"/"pressed" is set from code for Maximise, which Windows handles itself so snap layouts work. -->
+        <Style x:Key="Caption" TargetType="Button">
+            <Setter Property="Width" Value="46" /><Setter Property="Height" Value="40" /><Setter Property="Focusable" Value="False" /><Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="B" Background="Transparent">
+                    <TextBlock x:Name="G" Text="{TemplateBinding Content}" FontFamily="{DynamicResource IconFont}" FontSize="10" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <ControlTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"><Setter TargetName="G" Property="Foreground" Value="{DynamicResource Ink3}" /></DataTrigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}" /><Setter TargetName="G" Property="Foreground" Value="{DynamicResource Ink}" /></Trigger>
+                    <Trigger Property="Tag" Value="hover"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}" /><Setter TargetName="G" Property="Foreground" Value="{DynamicResource Ink}" /></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Pressed}" /></Trigger>
+                    <Trigger Property="Tag" Value="pressed"><Setter TargetName="B" Property="Background" Value="{DynamicResource Pressed}" /></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="CaptionClose" TargetType="Button" BasedOn="{StaticResource Caption}">
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="B" Background="Transparent">
+                    <TextBlock x:Name="G" Text="{TemplateBinding Content}" FontFamily="{DynamicResource IconFont}" FontSize="10" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <ControlTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"><Setter TargetName="G" Property="Foreground" Value="{DynamicResource Ink3}" /></DataTrigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Danger}" /><Setter TargetName="G" Property="Foreground" Value="{DynamicResource DangerInk}" /></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource DangerHover}" /></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+
+        <!-- A quiet full-width row or card that acts as a button -->
+        <Style x:Key="RowButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" /><Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Padding" Value="12" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Grid>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" />
+                    <Border x:Name="Wash" Background="{DynamicResource Hover}" CornerRadius="8" Opacity="0" />
+                    <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Wash" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" /></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                        <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Wash" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18" /></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Background" Value="{DynamicResource Pressed}" /></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+
+        <!-- Navigation -->
+        <Style x:Key="NavIcon" TargetType="TextBlock" BasedOn="{StaticResource T.Icon}">
+            <Setter Property="Width" Value="20" /><Setter Property="TextAlignment" Value="Center" /><Setter Property="Margin" Value="14,0,12,0" />
+            <Style.Triggers><DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Foreground" Value="{DynamicResource AccentText}" /></DataTrigger></Style.Triggers>
+        </Style>
+        <Style x:Key="NavLabel" TargetType="TextBlock" BasedOn="{StaticResource T.Body}">
+            <Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Foreground" Value="{DynamicResource Ink2}" />
+            <Style.Triggers><DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger></Style.Triggers>
+        </Style>
+        <Style x:Key="NavItem" TargetType="ListBoxItem">
+            <Setter Property="Height" Value="40" /><Setter Property="Margin" Value="0,0,0,4" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                <Grid Background="Transparent">
+                    <Border x:Name="Wash" Background="{DynamicResource Hover}" CornerRadius="6" Opacity="0" />
+                    <ContentPresenter VerticalAlignment="Stretch" />
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <MultiTrigger>
+                        <MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True" /><Condition Property="IsSelected" Value="False" /></MultiTrigger.Conditions>
+                        <MultiTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Wash" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" /></Storyboard></BeginStoryboard></MultiTrigger.EnterActions>
+                        <MultiTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Wash" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18" /></Storyboard></BeginStoryboard></MultiTrigger.ExitActions>
+                    </MultiTrigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+
+        <!-- Client flyout row. The highlight is the keyboard position; the tick is the active client. -->
+        <Style x:Key="ClientItem" TargetType="ListBoxItem">
+            <Setter Property="Focusable" Value="False" /><Setter Property="Cursor" Value="Hand" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                <Grid Background="Transparent">
+                    <Border x:Name="Wash" Background="{DynamicResource Hover}" CornerRadius="6" Visibility="Hidden" />
+                    <ContentPresenter Margin="10,8" />
+                    <Border x:Name="Edge" Style="{StaticResource RowEdge}" />
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Visibility" Value="Visible" /></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="Wash" Property="Visibility" Value="Visible" /><Setter TargetName="Edge" Property="Visibility" Value="Visible" /></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <!-- The flyout always has focus here while it is open, so the field needs no box of its own -->
+        <Style x:Key="SearchField" TargetType="TextBox">
+            <Setter Property="FontFamily" Value="{DynamicResource UiFont}" /><Setter Property="FontSize" Value="14" /><Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource AccentText}" /><Setter Property="SelectionBrush" Value="{DynamicResource Accent}" /><Setter Property="Background" Value="Transparent" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+                <Grid Background="{TemplateBinding Background}">
+                    <TextBlock x:Name="P" Style="{StaticResource T.Body}" Foreground="{DynamicResource Ink3}" Text="{TemplateBinding Tag}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="2,0" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" />
+                    <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                </Grid>
+                <ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="P" Property="Visibility" Value="Visible" /></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <DataTemplate x:Key="ClientRow">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <c:Avatar Size="32" Initials="{Binding Profile.Initials}" Accent="{Binding Profile.Accent}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource T.Body}" Text="{Binding Profile.Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Style="{StaticResource T.Caption}" Text="{Binding Profile.TenantDomain}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Style="{StaticResource T.Icon}" FontSize="14" Foreground="{DynamicResource AccentText}" Text="&#xE73E;" Margin="0,0,4,0" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid x:Name="Root" Background="{DynamicResource Rail}">
+        <Grid x:Name="Shell">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="248" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+
+            <!-- Title bar -->
+            <StackPanel Orientation="Horizontal" Margin="16,0,0,0">
+                <Image x:Name="TitleIcon" Width="16" Height="16" VerticalAlignment="Center" />
+                <TextBlock Text="M365 Offboarder" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource T.Caption}">
+                        <Setter Property="Foreground" Value="{DynamicResource Ink2}" />
+                        <Style.Triggers><DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"><Setter Property="Foreground" Value="{DynamicResource Ink3}" /></DataTrigger></Style.Triggers>
+                    </Style></TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+            <Border x:Name="DemoBadge" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,154,0" Padding="10,0,12,0" Height="24" CornerRadius="12" Background="{DynamicResource WarningSoft}" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource T.Icon}" FontSize="12" Foreground="{DynamicResource Warning}" Text="&#xE946;" Margin="0,0,7,0" />
+                    <TextBlock Style="{StaticResource T.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Warning}" Text="Demo: nothing real is changed" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Rail -->
+            <Grid Grid.Row="1" Margin="12,4,12,12">
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+
+                <Button x:Name="Switcher" Style="{StaticResource RowButton}" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentLine}" Click="OnSwitcherClick">
+                    <StackPanel>
+                        <Grid x:Name="SwitcherContent">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <c:Avatar x:Name="ClientAvatar" Size="36" VerticalAlignment="Top" />
+                            <Border x:Name="NoClientPlate" Width="36" Height="36" CornerRadius="9" Background="{DynamicResource Sunken}" BorderBrush="{DynamicResource Line}" BorderThickness="1" VerticalAlignment="Top" Visibility="Collapsed">
+                                <TextBlock Style="{StaticResource T.Icon}" Foreground="{DynamicResource Ink3}" Text="&#xE821;" />
+                            </Border>
+                            <Grid x:Name="ClientText" Grid.Column="1" Grid.ColumnSpan="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                <TextBlock x:Name="ClientName" Margin="0,0,20,0" Style="{StaticResource T.Body}" FontWeight="SemiBold" LineHeight="18" LineStackingStrategy="BlockLineHeight" MaxHeight="54" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="ClientDomain" Grid.Row="1" Style="{StaticResource T.Caption}" Foreground="{DynamicResource Ink2}" LineHeight="16" LineStackingStrategy="BlockLineHeight" MaxHeight="48" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <TextBlock x:Name="SwitcherGlyph" Grid.Column="2" Style="{StaticResource T.Icon}" FontSize="11" Text="&#xE70D;" VerticalAlignment="Top" Margin="0,12,0,0" />
+                        </Grid>
+                        <TextBlock x:Name="LockNote" Style="{StaticResource T.Caption}" Foreground="{DynamicResource AccentText}" Margin="0,10,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+                </Button>
+
+                <Grid Grid.Row="1" Margin="0,20,0,0">
+                    <Border x:Name="NavPlate" Height="40" VerticalAlignment="Top" CornerRadius="6" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                        <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
+                    </Border>
+                    <Border x:Name="NavPill" Width="3" Height="16" Margin="4,12,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="1.5" Background="{DynamicResource AccentText}" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform><TransformGroup><ScaleTransform /><TranslateTransform /></TransformGroup></Border.RenderTransform>
+                    </Border>
+                    <ListBox x:Name="Nav" Style="{StaticResource List.Plain}" ItemContainerStyle="{StaticResource NavItem}" SelectionChanged="OnNavChanged" IsTextSearchEnabled="False" AutomationProperties.Name="Pages">
+                        <!-- No scroll viewer: it would clip the focus ring -->
+                        <ListBox.Template><ControlTemplate TargetType="ListBox"><ItemsPresenter /></ControlTemplate></ListBox.Template>
+                        <ListBoxItem Tag="offboard" AutomationProperties.Name="Offboard" ToolTip="Ctrl+1">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource NavIcon}" Text="&#xE8F8;" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource NavLabel}" Text="Offboard" />
+                                <TextBlock x:Name="RunningNote" Grid.Column="2" Style="{StaticResource T.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" Text="Running" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed" />
+                            </Grid>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="clients" AutomationProperties.Name="Clients" ToolTip="Ctrl+2"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE821;" /><TextBlock Style="{StaticResource NavLabel}" Text="Clients" /></StackPanel></ListBoxItem>
+                        <ListBoxItem Tag="history" AutomationProperties.Name="History" ToolTip="Ctrl+3"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE81C;" /><TextBlock Style="{StaticResource NavLabel}" Text="History" /></StackPanel></ListBoxItem>
+                        <ListBoxItem Tag="settings" AutomationProperties.Name="Settings" ToolTip="Ctrl+4"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE713;" /><TextBlock Style="{StaticResource NavLabel}" Text="Settings" /></StackPanel></ListBoxItem>
+                    </ListBox>
+                </Grid>
+
+                <!-- Connection -->
+                <Border x:Name="ConnectionPanel" Grid.Row="3" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Ellipse x:Name="StateDot" Width="8" Height="8" StrokeThickness="1.5" VerticalAlignment="Center" Margin="12,1,10,0" />
+                            <TextBlock x:Name="StateTitle" Grid.Column="1" Style="{StaticResource T.Body}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                        </Grid>
+                        <TextBlock x:Name="StateTenant" Style="{StaticResource T.Caption}" Foreground="{DynamicResource Ink}" LineHeight="17" MaxHeight="36" TextTrimming="CharacterEllipsis" Margin="30,4,8,0" />
+                        <TextBlock x:Name="StateDetail" Style="{StaticResource T.Caption}" Foreground="{DynamicResource Ink2}" LineHeight="17" MaxHeight="54" TextTrimming="CharacterEllipsis" Margin="30,2,8,0" AutomationProperties.LiveSetting="Polite" />
+                        <ProgressBar x:Name="StateProgress" Height="3" Margin="0,12,0,0" Visibility="Collapsed" AutomationProperties.Name="Connecting" />
+                        <Button x:Name="ConnectButton" Margin="0,14,0,0" Click="OnConnectClick" ToolTipService.ShowOnDisabled="True" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- The client's colour runs down the whole window edge: soft when signed out, solid while connected -->
+            <Border x:Name="AccentEdge" Grid.RowSpan="2" Width="4" HorizontalAlignment="Left" Background="{DynamicResource Accent}" RenderTransformOrigin="0.5,0">
+                <Border.RenderTransform><ScaleTransform /></Border.RenderTransform>
+            </Border>
+
+            <!-- Pages -->
+            <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1,1,0,0" CornerRadius="10,0,0,0">
+                <DockPanel>
+                <!-- A run that ended together with the app last time -->
+                <Border x:Name="RunNote" DockPanel.Dock="Top" Background="{DynamicResource WarningSoft}" CornerRadius="8" Margin="20,16,20,0" Padding="14,10,8,10" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource T.Icon}" Text="&#xE7BA;" Foreground="{DynamicResource Warning}" VerticalAlignment="Top" Margin="0,3,12,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="RunNoteTitle" Style="{StaticResource T.Body}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock x:Name="RunNoteText" Style="{StaticResource T.Muted}" FontSize="13" />
+                        </StackPanel>
+                        <Button x:Name="RunNoteOpen" Grid.Column="2" Content="Show in History" VerticalAlignment="Center" Margin="16,0,4,0" Click="OnRunNoteOpen" />
+                        <Button x:Name="RunNoteClose" Grid.Column="3" Style="{StaticResource Btn.Icon}" Content="&#xE711;" VerticalAlignment="Center" ToolTip="Dismiss" AutomationProperties.Name="Dismiss" Click="OnRunNoteClose" />
+                    </Grid>
+                </Border>
+                <!-- OneDrive copies that still need somebody: only at the start, after the note above, and gone once a run starts -->
+                <Border x:Name="CopyNote" DockPanel.Dock="Top" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Margin="20,16,20,0" Padding="14,10,8,10" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource T.Icon}" Text="&#xE753;" VerticalAlignment="Top" Margin="0,3,12,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="CopyNoteTitle" Style="{StaticResource T.Body}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock x:Name="CopyNoteText" Style="{StaticResource T.Muted}" FontSize="13" />
+                        </StackPanel>
+                        <Button x:Name="CopyNoteOpen" Grid.Column="2" Content="Show in History" VerticalAlignment="Center" Margin="16,0,4,0" Click="OnCopyNoteOpen" />
+                        <Button x:Name="CopyNoteClose" Grid.Column="3" Style="{StaticResource Btn.Ghost}" Content="Not now" VerticalAlignment="Center" ToolTip="The app reminds you again at its next start" Click="OnCopyNoteClose" />
+                    </Grid>
+                </Border>
+                <Grid x:Name="PageArea" SizeChanged="OnPageAreaSized">
+                    <ContentControl x:Name="Host" Focusable="False" IsTabStop="False" />
+                    <!-- A UserControl, because a panel can't have a name for screen readers -->
+                    <UserControl x:Name="FirstStart" Width="440" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32,0" Visibility="Collapsed" AutomationProperties.Name="Add your first client"><ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel Margin="0,0,0,48">
+                        <Image x:Name="FirstStartIcon" Width="64" Height="64" HorizontalAlignment="Left" />
+                        <TextBlock Style="{StaticResource T.Display}" Text="Add your first client" Margin="0,24,0,0" />
+                        <TextBlock Style="{StaticResource T.Muted}" FontSize="15" LineHeight="23" Margin="0,10,0,0"
+                                   Text="Every client you look after gets its own sign-in, its own defaults and its own color, so you always know whose Microsoft 365 you're working in." />
+                        <TextBlock Style="{StaticResource T.Muted}" FontSize="15" LineHeight="23" Margin="0,12,0,0"
+                                   Text="You need the client's domain now, and an admin account in their tenant when you connect." />
+                        <Button x:Name="FirstStartButton" Style="{StaticResource Btn.Primary}" HorizontalAlignment="Left" Margin="0,28,0,0" Padding="20,0" MinHeight="40" Content="Add client" Click="OnAddClient" />
+                    </StackPanel></ScrollViewer></UserControl>
+                </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Client flyout: drawn in the window, so it moves, scales and themes with it -->
+        <Grid x:Name="FlyoutLayer" Visibility="Collapsed" Background="Transparent" MouseLeftButtonDown="OnFlyoutOutside" PreviewKeyDown="OnFlyoutKey">
+            <Grid x:Name="Flyout" Width="344" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,0,0,24" KeyboardNavigation.TabNavigation="Cycle" MouseLeftButtonDown="OnFlyoutInside">
+                <TextBlock x:Name="ClientSaid" Style="{StaticResource Announcer}" />
+                <Border CornerRadius="10" Background="{DynamicResource Raised}">
+                    <Border.Effect><DropShadowEffect BlurRadius="32" ShadowDepth="8" Direction="270" Opacity="0.24" Color="{DynamicResource ShadowColor}" /></Border.Effect>
+                </Border>
+                <Border CornerRadius="10" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+                            <Grid Height="46">
+                                <TextBlock Style="{StaticResource T.Icon}" FontSize="14" Text="&#xE721;" HorizontalAlignment="Left" Margin="27,0,0,0" />
+                                <TextBox x:Name="ClientSearch" Style="{StaticResource SearchField}" Margin="61,0,12,0" TextChanged="OnClientSearch" AutomationProperties.Name="Search clients" />
+                            </Grid>
+                        </Border>
+                        <ListBox x:Name="ClientList" Grid.Row="1" Margin="8,4,2,4" Padding="0,0,6,0" MaxHeight="400" Focusable="False" Style="{StaticResource List.Plain}" ItemContainerStyle="{StaticResource ClientItem}" ItemTemplate="{StaticResource ClientRow}"
+                                 PreviewMouseLeftButtonUp="OnClientClick" AutomationProperties.Name="Clients" />
+                        <TextBlock x:Name="NoClientMatch" Grid.Row="1" Style="{StaticResource T.Muted}" Margin="20,16" Visibility="Collapsed" />
+                        <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="8">
+                            <Button x:Name="AddClientRow" Style="{StaticResource RowButton}" Padding="10,7" Click="OnAddClient" AutomationProperties.Name="Add client">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="32" Height="24"><TextBlock Style="{StaticResource T.Icon}" FontSize="14" Foreground="{DynamicResource AccentText}" Text="&#xE710;" /></Border>
+                                    <TextBlock Style="{StaticResource T.Body}" Text="Add client" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <c:Dialogs x:Name="DialogLayer" />
+
+        <!-- Always on top, so the window can be moved, minimised and closed while a dialog is open -->
+        <StackPanel x:Name="CaptionButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button x:Name="MinButton" Style="{StaticResource Caption}" Content="&#xE921;" Click="OnMinimise" AutomationProperties.Name="Minimize" />
+            <Button x:Name="MaxButton" Style="{StaticResource Caption}" Content="&#xE922;" Click="OnMaximise" AutomationProperties.Name="Maximize" />
+            <Button x:Name="CloseButton" Style="{StaticResource CaptionClose}" Content="&#xE8BB;" Click="OnClose" AutomationProperties.Name="Close" />
+        </StackPanel>
+    </Grid>
+</Window>
