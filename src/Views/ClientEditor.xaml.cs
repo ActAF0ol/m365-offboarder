@@ -60,11 +60,16 @@ namespace M365Offboarder.Views
             return c;
         }
 
-        /// The upload of the status report is offered only to a client that already uses it: it is on, or a site is saved from when it was. The OneDrive copy is offered to every client.
-        public static bool UsesUpload(ClientProfile p) { return p.SharePoint != null && (p.SharePoint.Enabled || !string.IsNullOrWhiteSpace(p.SharePoint.SiteUrl)); }
+        /// Has a SharePoint address: for the offboarding log or for OneDrive copies.
+        public static bool UsesSharePoint(ClientProfile p) { return p.SharePoint != null && (p.SharePoint.Enabled || !string.IsNullOrWhiteSpace(p.SharePoint.SiteUrl) || !string.IsNullOrWhiteSpace(p.SharePoint.CopyLibraryUrl)); }
 
-        /// Has a SharePoint address: for the upload or for OneDrive copies.
-        public static bool UsesSharePoint(ClientProfile p) { return UsesUpload(p) || p.SharePoint != null && !string.IsNullOrWhiteSpace(p.SharePoint.CopyLibraryUrl); }
+        /// The library of the offboarding log as one address. The file has a site and the library's name, as in the first version; the engine finds a library by its name or by the last part of its address.
+        public static string LogLibrary(SharePointSettings s)
+        {
+            string site = (s.SiteUrl ?? "").Trim().TrimEnd('/'), library = (s.Library ?? "").Trim();
+            if (library.Length == 0 || SameText(library, "Documents")) library = "Shared Documents";       // the name of that library, and the way SharePoint writes it in an address
+            return site.Length == 0 ? "" : site + "/" + Uri.EscapeDataString(library);
+        }
 
         /// Needs the permission for SharePoint at sign-in. The engine asks for it by the same rule (Engine.Base.ps1).
         public static bool WritesToSharePoint(ClientProfile p) { return p.SharePoint != null && (p.SharePoint.Enabled || Copies.Has(p)); }
@@ -84,7 +89,7 @@ namespace M365Offboarder.Views
             c.TenantDomain = null; c.TenantId = null; c.TenantName = null; c.LastConnectedUtc = null;
             c.AuthMode = "interactive"; c.AppClientId = null; c.CertificateThumbprint = null;
             c.ForwardTo = null;
-            c.SharePoint.Enabled = false; c.SharePoint.SiteUrl = null; c.SharePoint.CopyLibraryUrl = null;
+            c.SharePoint = new SharePointSettings();
             c.DefaultActions.Remove(Copies.Step);                   // it has no archive
             c.Notes = null; c.IsDemo = false;
             ReplyTemplates.MakeOwn(c);
@@ -208,43 +213,10 @@ namespace M365Offboarder.Views
             return FieldCheck.Good("#" + s);
         }
 
-        /// Accepts anything copied from the browser on that site (a library view, a page, a sharing link) and returns the site itself.
-        public static FieldCheck SharePointSite(string raw)
-        {
-            const string sample = "https://contoso.sharepoint.com/sites/Offboarding";
-            string s = Clean(raw);
-            if (s.Length == 0) return FieldCheck.Bad(s, "Paste the site's address, for example " + sample + ".");
-            Uri u;
-            if (!Uri.TryCreate(s.IndexOf("://", StringComparison.Ordinal) < 0 ? "https://" + s : s, UriKind.Absolute, out u) || !SharePointHost.IsMatch(u.Host.ToLowerInvariant()))
-                return FieldCheck.Bad(s, "This isn't a SharePoint address. It should look like " + sample + ".");
-            string host = u.Host.ToLowerInvariant(), tenant = host.Split('.')[0], root = "https://" + host;
-            if (tenant.EndsWith("-admin", StringComparison.Ordinal)) return FieldCheck.Bad(s, "This is the SharePoint admin center. Open the site itself and paste that address.");
-            if (tenant.EndsWith("-my", StringComparison.Ordinal)) return FieldCheck.Bad(s, "This is someone's OneDrive. Open a SharePoint site and paste that address.");
-
-            List<string> path = u.AbsolutePath.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries).ToList();
-            if (path.Count > 1 && Regex.IsMatch(path[0], "^:[a-z]:$"))                    // sharing link: /:f:/s/Site/... or /:f:/r/sites/Site/...
-            {
-                path.RemoveAt(0);
-                if (path[0] == "s") path[0] = "sites"; else if (path[0] == "t") path[0] = "teams"; else path.RemoveAt(0);
-                if (path.Count > 2) path.RemoveRange(2, path.Count - 2);
-            }
-            if (path.Count == 0) return FieldCheck.Good(root);
-            string kind = path[0].ToLowerInvariant();
-            if (kind != "sites" && kind != "teams")
-            {
-                if (path.Any(IsPagePart)) return FieldCheck.Good(root);
-                return FieldCheck.Bad(s, "The address should contain /sites/ or /teams/ and the site name, for example " + sample + ".");
-            }
-            if (path.Count == 1) return FieldCheck.Bad(s, "Add the site name after /" + kind + "/, for example " + sample + ".");
-            if (path.Skip(2).Any(IsPagePart)) path.RemoveRange(2, path.Count - 2);
-            path[0] = kind;
-            return FieldCheck.Good(root + "/" + string.Join("/", path));
-        }
-
-        /// The library that OneDrives are copied to, from whatever the browser shows there: https://contoso.sharepoint.com/sites/Archive/Shared%20Documents.
+        /// The library for OneDrive copies or for the offboarding log, from whatever the browser shows there: https://contoso.sharepoint.com/sites/Archive/Shared%20Documents.
         /// A folder or file in it gives the library too. A site, its home page or its contents page gives the site's Documents library. A library that SharePoint
         /// or OneDrive shows inside another page gives that library. Note says what was made of it. Whether it exists is found out by the engine.
-        public static FieldCheck CopyLibrary(string raw)
+        public static FieldCheck Library(string raw)
         {
             const string sample = "https://contoso.sharepoint.com/sites/Archive/Shared%20Documents", open = " Open the library in a browser and paste its address.";
             string s = Clean(raw).Trim('<', '>', '"', '\'', ' ');
@@ -264,10 +236,10 @@ namespace M365Offboarder.Views
                 list = Uri.UnescapeDataString(list).Split('?')[0];
                 if (Regex.IsMatch(list, @"^https://[a-z0-9-]+(?<!-my)\.sharepoint\.", RegexOptions.IgnoreCase))
                 {
-                    FieldCheck shared = CopyLibrary(list + (id.Length == 0 ? "" : "?id=" + id));
+                    FieldCheck shared = Library(list + (id.Length == 0 ? "" : "?id=" + id));
                     if (shared.Ok) return shared;
                 }
-                return FieldCheck.Bad(s, "This is a OneDrive address. The copies go to a library in SharePoint." + open);
+                return FieldCheck.Bad(s, "This is a OneDrive address. The files have to go to a library in SharePoint." + open);
             }
 
             List<string> path = u.AbsolutePath.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries).ToList();
@@ -284,7 +256,7 @@ namespace M365Offboarder.Views
             if (!page)
             {
                 if (!SameText(names[at], "Shared Documents") && IsPagePart(names[at])) return FieldCheck.Bad(s, "This is a page or a list, not a library with files." + open);
-                if (InSubsite(names, at)) return FieldCheck.Bad(s, "This library is in a subsite, and the app can't copy to one. Use a library in the site itself.");
+                if (InSubsite(names, at)) return FieldCheck.Bad(s, "This library is in a subsite, which the app can't use. Choose a library in the site itself.");
             }
 
             // What is on screen. SharePoint can keep the library that was opened first in front of it.
@@ -295,7 +267,7 @@ namespace M365Offboarder.Views
                 int its = LibraryAt(there);
                 if (there.Count <= its) continue;
                 if (!SameText(there[its], "Shared Documents") && IsPagePart(there[its])) return FieldCheck.Bad(s, "This is a page or a list, not a library with files." + open);
-                if (InSubsite(there, its)) return FieldCheck.Bad(s, "This library is in a subsite, and the app can't copy to one. Use a library in the site itself.");
+                if (InSubsite(there, its)) return FieldCheck.Bad(s, "This library is in a subsite, which the app can't use. Choose a library in the site itself.");
                 if (shown != null && !SameLibrary(shown, there)) return FieldCheck.Bad(s, "This address names two libraries, " + shown[LibraryAt(shown)] + " and " + there[its] + ". Open the one you want again and paste its address.");
                 if (shown == null || there.Count > shown.Count) shown = there;
             }
@@ -307,19 +279,19 @@ namespace M365Offboarder.Views
                 bool other = !page && !SameLibrary(shown, names);
                 inside = shown.Count > LibraryAt(shown) + 1 || inside && !other;
                 if (page || other) { names = shown; at = LibraryAt(shown); path = shown.Select(x => Uri.EscapeDataString(x)).ToList(); }
-                if (other) note = "This page shows the library " + names[at] + ". The copies go directly into it: ";
+                if (other) note = "This page shows the library " + names[at] + ". The files go directly into it: ";
             }
             else if (page)
             {
-                if (at == 0) return FieldCheck.Bad(s, "This is the company's main SharePoint site, which usually everybody can open. Open the site for the copies and paste its address.");
+                if (at == 0) return FieldCheck.Bad(s, "This is the company's main SharePoint site, which usually everybody can open. Open another site and paste its address.");
                 path = path.Take(2).Concat(new[] { "Shared%20Documents" }).ToList();
-                note = "You entered a site. The copies go into its Documents library: ";
+                note = "You entered a site. The files go into its Documents library: ";
             }
             if (at > 0) path[0] = path[0].ToLowerInvariant();
             string library = "https://" + host + "/" + string.Join("/", path.Take(at + 1)), place = Uri.UnescapeDataString(library.Substring(8)) + ".";
             if (!Copies.IsLibrary(library)) return FieldCheck.Bad(s, "This isn't the address of a library. It should look like " + sample + ".");
             if (note != null) return FieldCheck.Good(library, note + place + (page ? " For another library, open that one and paste its address." : ""));
-            return FieldCheck.Good(library, !inside ? null : "You entered a folder or file in a library. The library itself is saved: " + place + " The copies go directly into it.");
+            return FieldCheck.Good(library, !inside ? null : "You entered a folder or file in a library. The library itself is saved: " + place + " The files go directly into it.");
         }
 
         /// Where the library is in the path of an address. Without /sites/ or /teams/ it is in the tenant's main site.
@@ -571,14 +543,14 @@ namespace M365Offboarder.Views
         private readonly ClientProfile _source;
         private readonly ClientProfile _replies;                    // the automatic replies being edited. Only its templates and its default count.
         private readonly bool _isNew;
-        private readonly bool _sharePoint;                          // the upload and the OneDrive copy are on screen. They stay there until the editor closes, also when they are switched off.
+        private string _logWas = "";                                // the address of the offboarding log as it was saved
         private readonly string _baseline;
         private readonly FieldBox[] _fields;
         private readonly List<StepGroup> _groups = new List<StepGroup>();
         private readonly List<NavEntry> _nav = new List<NavEntry>();
         private bool _loading = true, _saved, _busy, _saveTried;
         private string _accent, _tinted;
-        private FieldCheck _shortened;                              // the library address that was made from the address of something in the library
+        private readonly Dictionary<FieldBox, FieldCheck> _made = new Dictionary<FieldBox, FieldCheck>();       // library addresses that were made from something else: a site, a folder
         private NavEntry _pinned;                                   // the section last clicked, until the technician scrolls away
         private double _pinnedAt;
         private bool _gliding;
@@ -599,9 +571,8 @@ namespace M365Offboarder.Views
             _source = ClientRules.DeepCopy(source);
             _replies = ClientRules.DeepCopy(source);
             _isNew = isNew;
-            _sharePoint = ClientRules.UsesUpload(_source);
             InitializeComponent();
-            _fields = new[] { NameField, DomainField, HexField, ForwardField, CopyField, OfficeField, SiteField, LibraryField, AppIdField, ThumbField };
+            _fields = new[] { NameField, DomainField, HexField, ForwardField, CopyField, LogField, OfficeField, AppIdField, ThumbField };
             OriginCallout.Text = origin;
             BuildSwatches();
             BuildSteps();
@@ -630,11 +601,8 @@ namespace M365Offboarder.Views
             WipeFull.IsChecked = _source.MobileWipeMode == "full";
             WipeCompany.IsChecked = WipeFull.IsChecked != true;
             PasswordFile.IsChecked = _source.SavePasswordFile;
-            SharePointPart.Visibility = _sharePoint ? Visibility.Visible : Visibility.Collapsed;
-            if (_sharePoint) FilesText.Text = "Every run saves a status report on this computer. These two are extra.";
-            SharePointOn.IsChecked = _source.SharePoint.Enabled;
-            SiteField.Box.Text = _source.SharePoint.SiteUrl ?? "";
-            LibraryField.Box.Text = _source.SharePoint.Library ?? "";
+            LogOn.IsChecked = _source.SharePoint.Enabled;
+            LogField.Box.Text = _logWas = ClientRules.LogLibrary(_source.SharePoint);
             CopyOn.IsChecked = !string.IsNullOrWhiteSpace(_source.SharePoint.CopyLibraryUrl);
             CopyField.Box.Text = _source.SharePoint.CopyLibraryUrl ?? "";
             AuthCertificate.IsChecked = _source.AuthMode == "certificate";
@@ -659,13 +627,17 @@ namespace M365Offboarder.Views
             p.MobileWipeMode = WipeFull.IsChecked == true ? "full" : "accountOnly";
             p.DefaultActions = ActionCatalog.ExecutionOrder.Where(IsStepOn).ToList();
             p.SavePasswordFile = PasswordFile.IsChecked == true;
-            if (_sharePoint)                                        // otherwise it stays exactly as it was
+            p.SharePoint.Enabled = LogOn.IsChecked == true;
+            string typed = LogField.Box.Text.Trim();
+            FieldCheck log = ClientRules.Library(typed);
+            int cut = log.Ok ? log.Value.LastIndexOf('/') : -1;
+            // Untouched, it stays exactly as it was saved. Switched off with something in the field that is no address: too.
+            if (typed != _logWas && (log.Ok || typed.Length == 0 || p.SharePoint.Enabled))
             {
-                p.SharePoint.Enabled = SharePointOn.IsChecked == true;
-                string site = Value(SiteField);
-                if (site.Length > 0 || p.SharePoint.Enabled) p.SharePoint.SiteUrl = Keep(_source.SharePoint.SiteUrl, site, false);      // emptied and then switched off: the saved site stays, or the switch would be gone next time
-                p.SharePoint.Library = Keep(_source.SharePoint.Library, Value(LibraryField), false);
+                p.SharePoint.SiteUrl = Keep(_source.SharePoint.SiteUrl, log.Ok ? log.Value.Substring(0, cut) : typed, false);
+                p.SharePoint.Library = Keep(_source.SharePoint.Library, log.Ok ? Uri.UnescapeDataString(log.Value.Substring(cut + 1)) : null, false);
             }
+            if (p.SharePoint.Enabled && string.IsNullOrWhiteSpace(p.SharePoint.Library)) p.SharePoint.Library = "Shared Documents";     // an old file can have only the site
             p.SharePoint.CopyLibraryUrl = Keep(_source.SharePoint.CopyLibraryUrl, CopyOn.IsChecked == true ? Value(CopyField) : null, false);     // off means no address: other screens ask only for that
             p.AuthMode = Keep(_source.AuthMode, AuthCertificate.IsChecked == true ? "certificate" : string.IsNullOrEmpty(_source.AuthMode) ? "" : "interactive", false);
             p.AppClientId = Keep(_source.AppClientId, Value(AppIdField), true);
@@ -692,11 +664,10 @@ namespace M365Offboarder.Views
             if (f == ForwardField) return ClientRules.Email(t);
             if (f == OfficeField)
                 return t.Trim().Length == 0 && IsStepOn(3) ? FieldCheck.Bad("", "Enter a text such as Former employee, or turn off the step \"" + ActionCatalog.Get(3).Title + "\".") : FieldCheck.Good(t.Trim());
-            if (f == LibraryField) return FieldCheck.Good(t.Trim().Length == 0 && SharePointOn.IsChecked == true ? "Documents" : t.Trim());
-            if (f == CopyField) return CopyOn.IsChecked == true ? ClientRules.CopyLibrary(t) : FieldCheck.Good(t.Trim());
-            FieldCheck c = f == SiteField ? ClientRules.SharePointSite(t) : f == AppIdField ? ClientRules.AppId(t) : ClientRules.Thumbprint(t);
-            bool used = f == SiteField ? SharePointOn.IsChecked == true : AuthCertificate.IsChecked == true;
-            return c.Ok || used ? c : FieldCheck.Good(t.Trim());
+            if (f == LogField && _logWas.Length > 0 && t.Trim() == _logWas) return FieldCheck.Good(_logWas);        // it has worked so far, a library in a subsite for example
+            if (f == CopyField || f == LogField) return (f == CopyField ? CopyOn : LogOn).IsChecked == true ? ClientRules.Library(t) : FieldCheck.Good(t.Trim());
+            FieldCheck c = f == AppIdField ? ClientRules.AppId(t) : ClientRules.Thumbprint(t);
+            return c.Ok || AuthCertificate.IsChecked == true ? c : FieldCheck.Good(t.Trim());
         }
 
         private IEnumerable<ClientProfile> Others() { return AppState.Current.Clients.Where(c => c.Id != _source.Id); }
@@ -759,6 +730,7 @@ namespace M365Offboarder.Views
             _nav.Add(new NavEntry { Title = "Default steps", Target = SecSteps });
             _nav.Add(new NavEntry { Title = "Email handover", Target = SecEmail });
             _nav.Add(new NavEntry { Title = "OneDrive copy", Target = SecCopy });
+            _nav.Add(new NavEntry { Title = "Offboarding log", Target = SecLog });
             _nav.Add(new NavEntry { Title = "Details", Target = SecDetails });
             _nav.Add(new NavEntry { Title = "Files", Target = SecFiles });
             _nav.Add(new NavEntry { Title = "Sign-in", Target = SecSignIn });
@@ -826,15 +798,19 @@ namespace M365Offboarder.Views
             // Switches
             WipeCallout.Show(WipeFull.IsChecked == true);
             PasswordCallout.Show(PasswordFile.IsChecked == true);
-            SharePointFields.Visibility = SharePointOn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             CopyFields.Visibility = CopyOn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             FieldCheck copy = Check(CopyField);
             bool chosen = CopyOn.IsChecked == true && copy.Ok;
             CopyPlace.Text = Uri.UnescapeDataString((chosen ? copy.Value : "https://contoso.sharepoint.com/sites/UserArchive/Shared%20Documents").Substring(8));
             CopyDefault.Text = !chosen ? "" : IsStepOn(Copies.Step) ? "Every new offboarding starts with this step ticked." : "You choose this step for each offboarding. To have it ticked from the start, tick it under Default steps.";
             CopyDefault.Visibility = chosen ? Visibility.Visible : Visibility.Collapsed;
-            if (copy.Note != null || CopyField.Box.Text != copy.Value) _shortened = copy.Note != null ? copy : null;      // the tidied address doesn't say any more what it was made from
-            CopyField.Note = _shortened != null && _shortened.Value == copy.Value ? _shortened.Note : null;
+            SayWhatItWas(CopyField, copy);
+            LogFields.Visibility = LogOn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            FieldCheck log = Check(LogField);
+            LogPlace.Text = Uri.UnescapeDataString(Regex.Replace(LogOn.IsChecked == true && log.Ok ? log.Value : "contoso.sharepoint.com/sites/Offboarding/Shared%20Documents", "^https://", "", RegexOptions.IgnoreCase));
+            LogDay.Text = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            LogFile.Text = "M365UserOffBoarding_StatusFile.csv";
+            SayWhatItWas(LogField, log);
             bool cert = AuthCertificate.IsChecked == true;
             CertificateFields.Visibility = cert ? Visibility.Visible : Visibility.Collapsed;
             SignInText.Text = cert ? "The app signs in with a certificate." : "You sign in with your admin account for this tenant. Most clients need nothing else.";
@@ -847,6 +823,14 @@ namespace M365Offboarder.Views
 
             foreach (NavEntry n in _nav) n.HasError = _fields.Any(f => f.Error != null && n.Target.IsAncestorOf(f));
             RefreshFooter();
+        }
+
+        /// Under an address of a library: what it was made from. After the address was tidied it doesn't say that any more, so it is remembered.
+        private void SayWhatItWas(FieldBox f, FieldCheck now)
+        {
+            if (now.Note != null) _made[f] = now; else if (f.Box.Text != now.Value) _made.Remove(f);
+            FieldCheck made;
+            f.Note = _made.TryGetValue(f, out made) && made.Value == now.Value ? made.Note : null;
         }
 
         private void RefreshFooter()

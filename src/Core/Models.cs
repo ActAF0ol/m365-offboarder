@@ -32,7 +32,7 @@ namespace M365Offboarder.Core
         public int Id { get; set; }              // same numbers as script v3 (1-16)
         public string Title { get; set; }
         public string Description { get; set; }
-        public string Group { get; set; }        // "Account", "Access", "Mailbox", "Handover", "Finish"
+        public string Group { get; set; }        // "Account", "Access", "Mailbox", "Handover", "SharePoint", "Finish"
         public string Glyph { get; set; }        // icon font character
         public bool Destructive { get; set; }    // cannot be undone from the snapshot
         public string CsvColumn { get; set; }    // v3 status CSV column
@@ -50,7 +50,7 @@ namespace M365Offboarder.Core
             return order.Where(chosen.Contains).ToList();
         }
 
-        public static readonly string[] Groups = { "Account", "Access", "Mailbox", "Handover", "Finish" };
+        public static readonly string[] Groups = { "Account", "Access", "Mailbox", "Handover", "SharePoint", "Finish" };
 
         public static readonly List<ActionDef> All = new List<ActionDef>
         {
@@ -68,10 +68,13 @@ namespace M365Offboarder.Core
             A(12, "Mailbox",  "\uE715", false, "Convert to shared mailbox",   "Keeps the mail without needing a license (up to 50 GB).", "ConvertToSharedMailbox"),
             A(15, "Handover", "\uE89C", false, "Forward email",               "Sends new mail to another address.", "Forward Emails"),
             A(16, "Handover", "\uE97A", false, "Set automatic reply",         "Tells internal and external senders that the person has left.", "Auto Reply"),
-            A(18, "Handover", "\uE753", false, "Copy OneDrive to SharePoint", "Copies everything in the person's OneDrive to the archive. The OneDrive itself stays as it is.", null),
+            A(18, "SharePoint", "\uE753", false, "Copy OneDrive to SharePoint", "Copies everything in the person's OneDrive to the archive. The OneDrive itself stays as it is.", null),
             A(13, "Finish",   "\uE8C7", true,  "Remove licenses",             "Frees up every license assigned to the person.", "Remove License"),
             A(14, "Finish",   "\uF3B1", false, "Sign out everywhere",         "Ends all active sessions.", "SignOut From All Sessions")
         };
+
+        /// Not a step of the engine: after a run it uploads each person's status file. The Steps page lists it next to the OneDrive copy. It is Options.SharePoint.Enabled and never in Actions.
+        public static readonly ActionDef Upload = A(19, "SharePoint", "\uE898", false, "Upload status file to SharePoint", "After the run, uploads a spreadsheet for each person that shows what was done. Passwords are never uploaded.", null);
 
         public static ActionDef Get(int id) { return All.First(a => a.Id == id); }
 
@@ -89,6 +92,8 @@ namespace M365Offboarder.Core
         public string SiteUrl { get; set; }
         public string Library { get; set; }
         public string CopyLibraryUrl { get; set; }         // the library that leavers' OneDrives are copied to, as the browser shows it. Empty = this client has no such step
+
+        public SharePointSettings Copy() { return new SharePointSettings { Enabled = Enabled, SiteUrl = SiteUrl, Library = Library, CopyLibraryUrl = CopyLibraryUrl }; }
     }
 
     /// A saved text for the automatic reply. It belongs to one client and exists only in that client's file. The rules are in ReplyTemplates.cs.
@@ -263,7 +268,7 @@ namespace M365Offboarder.Core
             {
                 CompanyName = p.Name, ForwardTo = p.ForwardTo, KeepCopyWhenForwarding = p.KeepCopyWhenForwarding,
                 AutoReplyMessage = p.AutoReplyMessage, OfficeValue = p.OfficeValue, MobileWipeMode = p.MobileWipeMode,
-                SavePasswordFile = p.SavePasswordFile, SharePoint = p.SharePoint ?? new SharePointSettings()
+                SavePasswordFile = p.SavePasswordFile, SharePoint = p.SharePoint == null ? new SharePointSettings() : p.SharePoint.Copy()      // its own: what is unticked for one run must not change the client
             };
         }
     }

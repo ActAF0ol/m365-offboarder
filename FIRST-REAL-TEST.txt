@@ -159,9 +159,8 @@ number or authenticator for multi-factor sign-in).
     Leave "Keep a copy in the old mailbox" on.
 [ ] Leave "Save new passwords to a file" off. Test it later.
     If you use a company that is already in your list, check the forward address and this switch
-    first. A company that already uses it also shows "Upload the status report to SharePoint". Turn
-    that off too and test it later: the site stays saved. Other companies don't show it. A
-    company that is in use usually forwards to a real mailbox.
+    first. Under "Offboarding log", turn "Upload status file to SharePoint" off too and test it
+    later: the address stays saved. A company that is in use usually forwards to a real mailbox.
 
 The sign-in window. Both sign-ins worked on December 28, 2026, but it is not known yet where
 Microsoft's window opened. So write down each answer.
@@ -470,7 +469,7 @@ only to the person who looks after this app.
 [ ] Delete the test folders in the library for the copies.
 [ ] If you don't want to keep the app's permissions: Entra > Enterprise apps > "Microsoft Graph
     Command Line Tools". Other PowerShell tools use the same entry, so ask before you delete it.
-[ ] If a client uses the SharePoint upload: turn it on again. After the first run with it,
+[ ] If a client is to have the offboarding log: turn it on now. After the first run with it,
     open the library in SharePoint. There has to be a folder with the date, in it one with the
     person's name, and in that the status file with only that person's row.
 [ ] Everything as expected? Then do the short test in README.txt ("FIRST RUN FOR A REAL CLIENT")

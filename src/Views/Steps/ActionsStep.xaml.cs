@@ -362,7 +362,7 @@ namespace M365Offboarder.Views.Steps
         public bool PrimaryIsDanger { get { return false; } }
         public bool CanContinue { get { return Problem == null; } }
         public bool CanGoBack { get { return true; } }
-        public string FooterNote { get { return Problem ?? (Draft.Actions.Count == 1 ? "1 step" : Draft.Actions.Count + " steps") + " for " + People(Draft.Users.Count); } }
+        public string FooterNote { get { return Problem ?? (Draft.Actions.Count == 1 ? "1 step" : Draft.Actions.Count + " steps") + (Uploads ? " and the status file" : "") + " for " + People(Draft.Users.Count); } }
         public void OnEnter() { Attach(); Sync(); }
         public Task<bool> OnPrimaryAsync() { return Task.FromResult(CanContinue); }
 
@@ -391,7 +391,7 @@ namespace M365Offboarder.Views.Steps
             Draft.Users.CollectionChanged -= OnListChanged;
         }
 
-        private void OnDraftChanged(object sender, PropertyChangedEventArgs e) { if (e.PropertyName == "Options") Sync(); }
+        private void OnDraftChanged(object sender, PropertyChangedEventArgs e) { if (e.PropertyName == "Options" || e.PropertyName == "SharePoint") Sync(); }
         private void OnListChanged(object sender, NotifyCollectionChangedEventArgs e) { if (!_changing) Sync(); }
         private void OnAppChanged(object sender, PropertyChangedEventArgs e)
         {
@@ -400,16 +400,25 @@ namespace M365Offboarder.Views.Steps
             if (Fit()) Sync(); else RefreshReset();
         }
 
-        private static bool Offered(int step) { return step != Copies.Step || Copies.Has(App.ActiveClient); }
+        /// The upload of the status file: its row is there when the client has it switched on, and ticked when this run does it.
+        private static readonly int Upload = ActionCatalog.Upload.Id;
+        private static bool HasUpload(ClientProfile p) { return p != null && p.SharePoint != null && p.SharePoint.Enabled; }
+        private static bool Uploads { get { return Draft.Options.SharePoint != null && Draft.Options.SharePoint.Enabled; } }
 
-        /// The OneDrive copy is there only for a client with an archive for it. True = the rows are new, or a step that this client doesn't have was taken out.
+        private static bool Offered(int step) { return step == Upload ? HasUpload(App.ActiveClient) : step != Copies.Step || Copies.Has(App.ActiveClient); }
+
+        /// Every ticked row: the steps, and the upload.
+        private static List<int> Ticked { get { return Uploads ? Draft.Actions.Concat(new[] { Upload }).ToList() : Draft.Actions.ToList(); } }
+
+        /// The OneDrive copy is there only for a client with an archive for it, the upload only where it is on. Without both there is no SharePoint section. True = the rows are new, or a step that this client doesn't have was taken out.
         private bool Fit()
         {
             List<ActionDef> has = Copies.Steps(App.ActiveClient).ToList();
-            bool made = _rows == null || _rows.Count != has.Count;
+            if (Offered(Upload)) has.Add(ActionCatalog.Upload);
+            bool made = _rows == null || !new HashSet<int>(has.Select(a => a.Id)).SetEquals(_rows.Select(r => r.Id));
             if (made)
             {
-                _groups = ActionCatalog.Groups.Select(g => new ActionGroup(g, has.Where(a => a.Group == g).Select(a => new ActionRow(a, _settings)).ToList())).ToList();
+                _groups = ActionCatalog.Groups.Select(g => new ActionGroup(g, has.Where(a => a.Group == g).Select(a => new ActionRow(a, _settings)).ToList())).Where(g => g.Rows.Count > 0).ToList();
                 _rows = _groups.SelectMany(g => g.Rows).ToList();
                 foreach (ActionRow r in _rows) r.Toggled = OnToggled;
                 if (_wide != null) { bool wide = _wide.Value; _wide = null; Arrange(wide); }
@@ -425,12 +434,13 @@ namespace M365Offboarder.Views.Steps
         private void Sync()
         {
             Fit();
-            foreach (ActionRow r in _rows) r.Show(Draft.Actions.Contains(r.Id));
+            List<int> ticked = Ticked;
+            foreach (ActionRow r in _rows) r.Show(ticked.Contains(r.Id));
             foreach (ActionGroup g in _groups) g.Refresh();
             _settings.Refresh();
             RefreshNotes();
 
-            int n = Draft.Actions.Count;
+            int n = _rows.Count(r => r.IsSelected);
             AllCheck.IsChecked = n == 0 ? false : n == _rows.Count ? (bool?)true : null;
             Live.Say(CountText, n + " of " + _rows.Count + " selected");
             List<string> names = Draft.Users.Select(u => string.IsNullOrEmpty(u.DisplayName) ? u.Upn : u.DisplayName).ToList();
@@ -462,12 +472,12 @@ namespace M365Offboarder.Views.Steps
             ResetLabel.Text = "Reset to " + p.Name + "'s defaults";
             System.Windows.Automation.AutomationProperties.SetName(ResetButton, ResetLabel.Text);
             RunOptions d = RunOptions.FromProfile(p), o = Draft.Options;
-            bool same = _settings.TemplateId == p.DefaultReplyId && new HashSet<int>(DefaultActions(p)).SetEquals(Draft.Actions) && (o.ForwardTo ?? "") == (d.ForwardTo ?? "") && o.KeepCopyWhenForwarding == d.KeepCopyWhenForwarding
+            bool same = _settings.TemplateId == p.DefaultReplyId && new HashSet<int>(DefaultActions(p)).SetEquals(Ticked) && (o.ForwardTo ?? "") == (d.ForwardTo ?? "") && o.KeepCopyWhenForwarding == d.KeepCopyWhenForwarding
                 && (o.AutoReplyMessage ?? "").Replace("\r\n", "\n") == (d.AutoReplyMessage ?? "").Replace("\r\n", "\n") && (o.OfficeValue ?? "") == (d.OfficeValue ?? "") && o.MobileWipeMode == d.MobileWipeMode;
             ResetButton.IsEnabled = !same;
         }
 
-        private static List<int> DefaultActions(ClientProfile p) { return ActionCatalog.ExecutionOrder.Where(a => p.DefaultActions != null && p.DefaultActions.Contains(a) && (a != Copies.Step || Copies.Has(p))).ToList(); }
+        private static List<int> DefaultActions(ClientProfile p) { return Copies.DefaultSteps(p).Concat(HasUpload(p) ? new[] { Upload } : new int[0]).ToList(); }
 
         // ---------------------------------------------------------------- changing it
 
@@ -484,6 +494,13 @@ namespace M365Offboarder.Views.Steps
                     foreach (int a in next) Draft.Actions.Add(a);
                     Draft.Preflight = null;             // the checks were for a different set of steps
                 }
+                bool upload = Offered(Upload) && wanted(Upload);
+                if (Uploads != upload)
+                {
+                    if (Draft.Options.SharePoint == null) Draft.Options.SharePoint = new SharePointSettings();
+                    Draft.Options.SharePoint.Enabled = upload;
+                    Draft.Preflight = null;             // the Review page says where the file goes
+                }
             }
             finally { _changing = false; }
             Sync();
@@ -491,7 +508,7 @@ namespace M365Offboarder.Views.Steps
 
         private void OnToggled(ActionRow row, bool on)
         {
-            List<int> now = Draft.Actions.ToList();
+            List<int> now = Ticked;
             SetActions(a => a == row.Id ? on : now.Contains(a));
         }
 
@@ -509,20 +526,20 @@ namespace M365Offboarder.Views.Steps
         {
             ActionGroup g = (ActionGroup)((FrameworkElement)sender).DataContext;
             bool on = g.Count < g.Rows.Count;
-            List<int> now = Draft.Actions.ToList(), mine = g.Rows.Select(r => r.Id).ToList();
+            List<int> now = Ticked, mine = g.Rows.Select(r => r.Id).ToList();
             SetActions(a => mine.Contains(a) ? on : now.Contains(a));
         }
 
         private void All_Click(object sender, RoutedEventArgs e)
         {
-            bool on = Draft.Actions.Count < _rows.Count;
+            bool on = Ticked.Count < _rows.Count;
             SetActions(a => on);
         }
 
         private void Fix_Click(object sender, RoutedEventArgs e)
         {
             int id = ((ActionRow)((FrameworkElement)sender).DataContext).FixId;
-            List<int> now = Draft.Actions.ToList();
+            List<int> now = Ticked;
             SetActions(a => a == id || now.Contains(a));
         }
 

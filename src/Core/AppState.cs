@@ -11,8 +11,8 @@ using M365Offboarder.Controls;
 [assembly: AssemblyTitle("M365 Offboarder")]
 [assembly: AssemblyProduct("M365 Offboarder")]
 [assembly: AssemblyDescription("Offboard Microsoft 365 users for any client")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace M365Offboarder.Core
 {
@@ -186,7 +186,7 @@ namespace M365Offboarder.Core
             ClientProfile now = Clients.FirstOrDefault(c => c.Id == before.Id);
             bool same = now != null && string.Equals(now.TenantDomain, before.TenantDomain, StringComparison.OrdinalIgnoreCase)
                 && (Connection != ConnectionState.Connected || string.Equals(now.TenantId, before.TenantId, StringComparison.OrdinalIgnoreCase));
-            if (same) { ActiveClient = now; FollowArchive(); return; }
+            if (same) { ActiveClient = now; FollowSharePoint(before); return; }
             // Keep showing the client the run belongs to, also while its results hold new passwords that nobody copied yet.
             if (IsRunning) return;
             if (before.Id != savedId && Views.Steps.RunStep.UncopiedPasswords > 0)
@@ -364,7 +364,7 @@ namespace M365Offboarder.Core
             {
                 if (!Draft.Actions.Contains(Copies.Step) || Archive(now.SharePoint) == Archive(Draft.Options.SharePoint)) return;
                 Adopt(now);
-                FollowArchive();                                // also when this window has the new address already, but the offboarding on screen doesn't
+                FollowSharePoint(now);                          // also when this window has the new address already, but the offboarding on screen doesn't
                 throw new InvalidOperationException("The archive for OneDrives of " + now.Name + " was changed outside this app, so " + NotStarted + ". The app uses the changed setting now.");
             }
             Disconnect();
@@ -389,7 +389,7 @@ namespace M365Offboarder.Core
             bool untouched = Draft.Result == null && JsonUtil.Fingerprint(Draft.Options) == JsonUtil.Fingerprint(RunOptions.FromProfile(was)) && Draft.Actions.SequenceEqual(DefaultSteps(was));
             ActiveClient = now;
             Raise("IsDemo");
-            FollowArchive();
+            FollowSharePoint(was);
             if (!untouched) return;
             Draft.Actions.Clear();
             foreach (int id in DefaultSteps(now)) Draft.Actions.Add(id);
@@ -402,13 +402,19 @@ namespace M365Offboarder.Core
 
         private static string Archive(SharePointSettings s) { return s == null || s.CopyLibraryUrl == null ? "" : s.CopyLibraryUrl.Trim(); }
 
-        /// The archive for OneDrives is a setting of the client, never of one run. When it changed, the offboarding on screen has to be reviewed again.
+        /// The addresses in SharePoint are settings of the client, never of one run. When they changed, the offboarding on screen has to be reviewed again.
+        /// The upload of the status file starts ticked when the client has just got it. Before that, what was chosen for this run stays.
         /// Without an archive there is no step 18, and that is said: the steps that take licenses would no longer wait for a copy.
-        private void FollowArchive()
+        private void FollowSharePoint(ClientProfile was)
         {
-            SharePointSettings mine = Draft.Options.SharePoint ?? new SharePointSettings();
-            if (IsRunning || Draft.Result != null || Archive(mine) == Archive(ActiveClient.SharePoint)) return;
-            Draft.Options.SharePoint = new SharePointSettings { Enabled = mine.Enabled, SiteUrl = mine.SiteUrl, Library = mine.Library, CopyLibraryUrl = ActiveClient.SharePoint == null ? null : ActiveClient.SharePoint.CopyLibraryUrl };
+            if (IsRunning || Draft.Result != null) return;
+            SharePointSettings mine = Draft.Options.SharePoint ?? new SharePointSettings(), next = ActiveClient.SharePoint == null ? new SharePointSettings() : ActiveClient.SharePoint.Copy();
+            bool had = was != null && was.SharePoint != null && was.SharePoint.Enabled;
+            next.Enabled = next.Enabled && (mine.Enabled || !had);
+            if (JsonUtil.Fingerprint(next) == JsonUtil.Fingerprint(mine)) return;
+            Draft.Options.SharePoint = next;
+            Draft.Raise("SharePoint");
+            if (Archive(mine) == Archive(next)) { Draft.Preflight = null; return; }
             Draft.CopyChecks.Clear();
             bool finishing = Finishing, dropped = !Copies.Has(ActiveClient) && Draft.Actions.Remove(Copies.Step);
             Draft.Preflight = null;
@@ -701,7 +707,7 @@ namespace M365Offboarder.Core
             if (listed != null) Clients[Clients.IndexOf(listed)] = p;
             if (p.FindReply(Draft.ReplyTemplateId) == null) Draft.ReplyTemplateId = null;
             ActiveClient = p;
-            FollowArchive();
+            FollowSharePoint(known);
         }
 
         /// The client as its file has it now. Refuses when that is no longer the same client: another client's file must never get these texts.

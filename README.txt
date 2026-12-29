@@ -90,18 +90,15 @@ SIGNING IN THE FIRST TIME AT A CLIENT
   tenant. Leave it unchecked to approve only for yourself.
 - If Windows offers to use the account in all apps, choose this app only. Otherwise the client's
   admin account is added to this PC.
-- "Upload the status report to SharePoint" is there only for a client that already uses it in this
-  app. If you turn it off, the site stays saved. It comes along when you import a client file. A
-  client that you add by hand doesn't have it.
-- That upload and the OneDrive copies need one more permission, for SharePoint. Microsoft asks for
-  it when you connect to a client that has one of the two.
+- The offboarding log and the OneDrive copies need one more permission, for SharePoint. Microsoft
+  asks for it when you connect to a client that has one of the two.
 
 THE ADMIN ACCOUNT
 Global Administrator is simplest. Otherwise the account needs all of these roles:
 User, Groups, Exchange, Privileged Role and License Administrator.
 To offboard somebody who is an admin, you need Global Administrator or Privileged Authentication
 Administrator. Without it, blocking sign-in and resetting the password can be refused.
-If the client uses the SharePoint upload, the account also has to be allowed to add files to that
+If the client has the offboarding log on, the account also has to be allowed to add files to that
 site. For OneDrive copies it also needs the SharePoint Administrator role, and it has to be allowed
 to add files to the library where the copies go.
 You can't offboard the account you are signed in with.
@@ -113,13 +110,30 @@ For an app registered in the client's tenant, with its certificate installed on 
 - Give the app these Microsoft Graph application permissions: Directory.ReadWrite.All,
   AppRoleAssignment.ReadWrite.All, User.EnableDisableAccount.All,
   RoleManagement.ReadWrite.Directory, User-PasswordProfile.ReadWrite.All and
-  User.RevokeSessions.All. For the SharePoint upload or the OneDrive copies, add
+  User.RevokeSessions.All. For the offboarding log or the OneDrive copies, add
   Sites.ReadWrite.All.
 - Give it Office 365 Exchange Online: Exchange.ManageAsApp. Then grant admin consent for all.
 - Give the app the Exchange Administrator role. To reset passwords it also needs User
   Administrator. For people who are admins it needs a higher role, such as Privileged
   Authentication Administrator.
 - Create the certificate with a CSP key provider. Exchange does not accept CNG certificates.
+
+OFFBOARDING LOG: THE STATUS FILE IN SHAREPOINT
+- The app can upload the status file to SharePoint after every offboarding. It is a spreadsheet
+  that opens in Excel and shows what was done. Passwords are never in it.
+- It is your choice for each client, and it is off until you turn it on. Add or edit the client,
+  go to "Offboarding log" and turn on "Upload status file to SharePoint".
+- Open the SharePoint site or library in a browser and paste its address. If you paste a site, the
+  files go into its Documents library. The app makes the right address out of what you paste and
+  shows an example of where the file goes.
+- There the app makes a folder with the date, in it one with the person's first and last name, and
+  puts the status file in it. The file has only that person in it.
+- On the Steps page, the section "SharePoint" has "Upload status file to SharePoint" and "Copy
+  OneDrive to SharePoint". You see the ones that are turned on for the client. Untick the status
+  file there if you don't want it for this offboarding.
+- If the upload fails, the offboarding still counts. The results screen says why, and the status
+  file is on this PC as always.
+- If you turn it off for a client, the address stays saved.
 
 CHOOSING THE PEOPLE
 - Search by name or email address, or choose "Paste or import a list". You can paste addresses,
@@ -272,7 +286,7 @@ WHERE FILES ARE SAVED
   folder in Settings. Avoid folders that sync to OneDrive: these files can hold passwords.
   You get a status CSV, a snapshot of each person from before the changes, an errors log if
   something wasn't fully done, and an invalid users log if your list had addresses nobody has.
-  If the SharePoint upload is on for the client, the status CSV is uploaded there too.
+  With the offboarding log, each person's part of the status CSV is uploaded to SharePoint too.
 - New passwords are shown once, on the results screen. History never contains them. If "Save new
   passwords to a file" is on for the client, they are also written to a plain text file in the
   results folder. Move them to your password manager and delete that file.

@@ -197,6 +197,7 @@
                                                 </Border>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsFirst}" Value="True"><Setter TargetName="Sep" Property="BorderThickness" Value="0" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding Items.Count}" Value="0"><Setter TargetName="Sep" Property="Visibility" Value="Collapsed" /></DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -287,6 +288,58 @@
                                 </Border>
                             </StackPanel>
 
+                            <!-- Offboarding log: for every client -->
+                            <StackPanel x:Name="SecLog" Margin="0,32,0,0">
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="Offboarding log" />
+                                <TextBlock Style="{StaticResource SectionText}" Text="Keeps a record of every offboarding in SharePoint." />
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <CheckBox x:Name="LogOn" Style="{StaticResource Switch}" Click="OnToggle" AutomationProperties.Name="Upload status file to SharePoint">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource ChoiceTitle}" Text="Upload status file to SharePoint" />
+                                                <TextBlock Style="{StaticResource ChoiceText}" Text="After each offboarding, the app uploads a spreadsheet for each person that shows what was done. Passwords are never uploaded." />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <StackPanel x:Name="LogFields" Margin="0,18,0,0" Visibility="Collapsed">
+                                            <v:FieldBox x:Name="LogField" Label="Site or library for the log" Help="Open it in a browser and paste its address, for example https://contoso.sharepoint.com/sites/Offboarding">
+                                                <TextBox MaxLength="2000" Tag="https://contoso.sharepoint.com/sites/Offboarding" TextChanged="OnText" LostFocus="OnBlur" />
+                                            </v:FieldBox>
+                                            <TextBlock Style="{StaticResource GroupTitle}" Text="Example: Alex Morgan is offboarded today" Margin="0,18,0,6" />
+                                            <Border Background="{DynamicResource Sunken}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="14,12,14,14">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource T.Icon}" Text="&#xE8F1;" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                        <TextBlock x:Name="LogPlace" Style="{StaticResource T.Body}" FontSize="13" />
+                                                    </DockPanel>
+                                                    <DockPanel Margin="26,10,0,0">
+                                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource T.Icon}" Text="&#xE8B7;" Foreground="{DynamicResource AccentText}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                        <StackPanel>
+                                                            <TextBlock x:Name="LogDay" Style="{StaticResource T.Body}" FontSize="13" FontWeight="SemiBold" />
+                                                            <TextBlock Style="{StaticResource T.Caption}" Text="A folder for each day" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                    <DockPanel Margin="52,10,0,0">
+                                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource T.Icon}" Text="&#xE8B7;" Foreground="{DynamicResource AccentText}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource T.Body}" FontSize="13" FontWeight="SemiBold" Text="Alex Morgan" />
+                                                            <TextBlock Style="{StaticResource T.Caption}" Text="A folder for each person" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                    <DockPanel Margin="78,10,0,0">
+                                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource T.Icon}" Text="&#xE8A5;" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                        <StackPanel>
+                                                            <TextBlock x:Name="LogFile" Style="{StaticResource T.Body}" FontSize="13" />
+                                                            <TextBlock Style="{StaticResource T.Caption}" Text="The spreadsheet. It opens in Excel and has only Alex in it." />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBlock Style="{StaticResource T.Caption}" Margin="0,8,0,0" Text="The app makes these folders by itself. Every new offboarding starts with this ticked, and you can untick it for a single one." />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
                             <!-- Details -->
                             <StackPanel x:Name="SecDetails" Margin="0,32,0,0">
                                 <TextBlock Style="{StaticResource SectionTitle}" Text="Details" />
@@ -318,7 +371,7 @@
                             <!-- Files -->
                             <StackPanel x:Name="SecFiles" Margin="0,32,0,0">
                                 <TextBlock Style="{StaticResource SectionTitle}" Text="Files" />
-                                <TextBlock x:Name="FilesText" Style="{StaticResource SectionText}" Text="Every run saves a status report on this computer. A file with the new passwords is extra." />
+                                <TextBlock x:Name="FilesText" Style="{StaticResource SectionText}" Text="Every run saves its status file on this computer. A file with the new passwords is extra." />
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
                                         <CheckBox x:Name="PasswordFile" Style="{StaticResource Switch}" Click="OnToggle" AutomationProperties.Name="Save new passwords to a file">
@@ -328,25 +381,6 @@
                                             </StackPanel>
                                         </CheckBox>
                                         <v:Callout x:Name="PasswordCallout" Kind="warning" Margin="0,16,0,0" Text="The file is plain text. Anyone who can open the run's folder can read the passwords, so delete it once you have passed them on." />
-                                        <!-- Only for a client that already uses it: ClientRules.UsesUpload -->
-                                        <StackPanel x:Name="SharePointPart" Visibility="Collapsed">
-                                            <Border Height="1" Background="{DynamicResource Line}" Margin="0,20" />
-                                            <CheckBox x:Name="SharePointOn" Style="{StaticResource Switch}" Click="OnToggle" AutomationProperties.Name="Upload the status report to SharePoint">
-                                                <StackPanel>
-                                                    <TextBlock Style="{StaticResource ChoiceTitle}" Text="Upload the status report to SharePoint" />
-                                                    <TextBlock Style="{StaticResource ChoiceText}" Text="Each person gets a folder with their own report. Passwords are never uploaded." />
-                                                </StackPanel>
-                                            </CheckBox>
-                                            <Grid x:Name="SharePointFields" Margin="0,18,0,0">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                                <v:FieldBox x:Name="SiteField" Label="Site address" Help="Open the site in a browser and paste its address.">
-                                                    <TextBox MaxLength="1000" Tag="https://contoso.sharepoint.com/sites/Offboarding" TextChanged="OnText" LostFocus="OnBlur" />
-                                                </v:FieldBox>
-                                                <v:FieldBox x:Name="LibraryField" Grid.Column="2" Label="Library" Help="Left blank, it is Documents.">
-                                                    <TextBox MaxLength="200" Tag="Documents" TextChanged="OnText" LostFocus="OnBlur" />
-                                                </v:FieldBox>
-                                            </Grid>
-                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

@@ -2,7 +2,7 @@
 
 <p align="center">
 <a href="https://github.com/ActAF0ol/m365-offboarder/releases/latest/download/Setup.exe"><img src="docs/pictures/install-button.png" width="330" alt="Click here to install: downloads Setup.exe for Windows"></a><br>
-<b>Version 1.1</b> for Windows 10 and 11 · <a href="#whats-new-in-11">What's new</a> · <a href="#install">How to install</a>
+<b>Version 1.2</b> for Windows 10 and 11 · <a href="#whats-new-in-12">What's new</a> · <a href="#install">How to install</a>
 </p>
 
 ## What it does
@@ -11,12 +11,13 @@ When somebody leaves a company, their Microsoft 365 account needs a lot of work:
 
 **M365 Offboarder does all of it from one window.** You choose the company, the people who are leaving and what should happen. The app looks everything up and shows you what it found. When you agree, it does the work step by step and tells you what was done and what still needs you.
 
-It's made for IT teams that look after **many companies**. Every company has its own settings, reply templates and place for the files.
+It's made for IT teams that look after **many companies**. Every company has its own settings, reply templates and places in SharePoint.
 
 | | |
 |---|---|
 | **One window**<br>17 steps that are otherwise spread over several admin centers. | **Any company**<br>Add as many as you like. The app remembers how each one wants it. |
 | **Nothing by surprise**<br>Nothing changes until you've seen the Review page and confirmed. | **Mail and files are kept**<br>Mail stays in a shared mailbox. Files can go to SharePoint before the licenses are removed. |
+| **[Files go to SharePoint](#copy-a-onedrive-to-sharepoint)**<br>Copies the person's OneDrive to a site you choose, into a folder with their name. | **[A log in SharePoint](#keep-an-offboarding-log-in-sharepoint)**<br>Uploads a status file for every person: a spreadsheet of what was done. |
 | **Several people at once**<br>Search for them, or paste the email that says who is leaving. | **A record of every run**<br>What was done, by whom and when, and how things were before. |
 
 ## How it works
@@ -28,7 +29,20 @@ It's made for IT teams that look after **many companies**. Every company has its
 | ![The review page](docs/pictures/13-review.png) | ![The run](docs/pictures/14-running.png) |
 | **3. Review:** check what the app found. Nothing has changed yet. | **4. Run:** follow every step live. |
 
-## Copy a OneDrive to SharePoint
+## SharePoint: the files and the log
+
+Two things can go to SharePoint, and you choose them **for each company**. Both are in the section "SharePoint" on the Steps page, so you can also leave one out for a single offboarding.
+
+![The SharePoint section on the Steps page](docs/pictures/10-steps-more.png)
+
+| | What goes to SharePoint | Where it lands |
+|---|---|---|
+| **Copy OneDrive to SharePoint** | Everything in the person's OneDrive | `Alex Morgan` |
+| **Upload status file to SharePoint** | A spreadsheet that shows what was done | `2026-12-29 > Alex Morgan` |
+
+You paste the address of the SharePoint site from your browser, and the app makes the folders by itself.
+
+### Copy a OneDrive to SharePoint
 
 **Keep the files of everybody who leaves, for every company.** Turn it on when you add a company, or later under **Edit**, and paste the address of the SharePoint site. The app makes a folder there with the person's first and last name and copies everything from their OneDrive into it.
 
@@ -84,6 +98,26 @@ If a copy is still open, the app reminds you at every start.
 
 </details>
 
+### Keep an offboarding log in SharePoint
+
+**A status file for everybody who leaves, where your team can find it.** Turn on **Upload status file to SharePoint** when you add a company, or later under **Edit**, and paste the address of the site. After every offboarding, the app uploads a spreadsheet for each person that shows what was done and what wasn't.
+
+![Turning on the offboarding log while adding a company](docs/pictures/06-offboarding-log.png)
+
+**An example.** You paste `https://contoso.sharepoint.com/sites/Offboarding`, and Alex Morgan is offboarded today:
+
+```text
+Offboarding  >  Documents
+└── 2026-12-29                   a folder for each day
+    └── Alex Morgan              a folder for each person
+        └── M365UserOffBoarding_StatusFile.csv
+```
+
+- **It's your choice.** It is off until you turn it on for a company, and you can untick it for a single offboarding.
+- **Passwords are never uploaded.** The file has only that one person in it.
+- **It opens in Excel.** The same file is always saved on your PC too.
+- **If the upload fails,** the offboarding still counts, and the results say why.
+
 ## All 17 steps
 
 You can choose any of these for each offboarding. Every company has its own defaults.
@@ -104,9 +138,11 @@ You can choose any of these for each offboarding. Every company has its own defa
 | | Convert to shared mailbox | Keeps the mail without needing a license (up to 50 GB) |
 | Handover | Forward email | Sends new mail to another address |
 | | Set automatic reply | Tells senders inside and outside the company that the person has left |
-| | Copy OneDrive to SharePoint | Copies the person's files to a new folder with their name, in a SharePoint site you choose |
+| SharePoint | Copy OneDrive to SharePoint | Copies the person's files to a new folder with their name, in a SharePoint site you choose |
 | Finish | Remove licenses | Frees up every license assigned to the person. **Can't be undone** if the mailbox wasn't converted first |
 | | Sign out everywhere | Ends all active sessions |
+
+After the last step, the app uploads the status file to SharePoint, if you turned that on.
 
 ## A look around
 
@@ -129,7 +165,9 @@ All pictures come from the app's demo mode or from the installer's test pictures
 
 ![The OneDrive copy when editing a company](docs/pictures/06-onedrive-copy-edit.png)
 
-**OneDrive copy:** the same when you edit a company that you already have.
+**OneDrive copy and offboarding log:** the same when you edit a company that you already have.
+
+![The offboarding log when editing a company](docs/pictures/06-offboarding-log-edit.png)
 
 </details>
 
@@ -150,8 +188,6 @@ Search by name or address, or paste a list, a table or a whole email. The people
 <details>
 <summary><b>Steps and automatic replies</b></summary>
 <br>
-
-![The rest of the steps](docs/pictures/10-steps-more.png)
 
 Changes on this page count for this run only. Steps that can't be undone say so.
 
@@ -249,16 +285,25 @@ The app is in Windows' list of apps (Settings > Apps > Installed apps). Choose *
 
 </details>
 
-## What's new in 1.1
+## What's new in 1.2
+
+- **An offboarding log for every company:** the app uploads each person's status file to a SharePoint site you choose. Before, only a company that already used it in the app had it.
+- **A "SharePoint" section on the Steps page** has the OneDrive copy and the status file together. Untick either one for a single offboarding.
+
+<details>
+<summary><b>What was new in 1.1</b></summary>
+<br>
 
 - **The OneDrive copy is there for every company,** when you add one and when you edit one. Before, only a company that already used SharePoint in the app had it.
 - **You can paste the address of a SharePoint site** or whatever else the browser shows. The exact address of the library isn't needed any more.
 - **An example** shows the folder that the app will make, before you save.
 
+</details>
+
 ## How far it is tested
 
 - **In a real tenant:** one test user on December 28, 2026. Nine steps, the OneDrive copy and the upload of the status file worked.
-- **Only in demo mode so far:** office name, mobile number, admin roles, app assignments, aliases, wiping devices, inbox rules, the progress bar and **Finish later**, several people at once, and a OneDrive copy to a site whose address was pasted instead of the library's.
+- **Only in demo mode so far:** office name, mobile number, admin roles, app assignments, aliases, wiping devices, inbox rules, the progress bar and **Finish later**, several people at once, and a OneDrive copy or a status file that goes to a site whose address was pasted from the browser.
 - **Automatic tests:** more than 12,000 checks of the app and 5,000 of the installer run before every version.
 
 Start with a test user at every new company. [FIRST-REAL-TEST.txt](FIRST-REAL-TEST.txt) goes through it step by step.
